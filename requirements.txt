@@ -1,0 +1,14 @@
+# Core Flask dependencies
+Flask==2.3.3
+Flask-SQLAlchemy==3.1.1
+Werkzeug==2.3.7
+
+# QR Code generation
+qrcode==7.4.2
+Pillow==10.1.0
+
+# Environment configuration
+python-dotenv==1.0.0
+
+# PostgreSQL driver for Neon
+psycopg2-binary==2.9.9

@@ -1,134 +1,237 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Add Parking Spot</title>
+    <title>Add Parking Spot - Parkyspot</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <link rel="shortcut icon" href="{{ url_for('static', filename='Images/Icon.png') }}" type="image/x-icon">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .input-focus:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+    </style>
 </head>
-<body class="bg-gray-100">
-    <nav class="bg-indigo-600 text-white p-4">
-        <div class="max-w-7xl mx-auto">
-            <a href="/" class="text-xl font-bold">Smart Parking</a>
+
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navbar -->
+    <nav class="bg-white shadow-sm fixed w-full z-50">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="{{ url_for('index') }}" class="flex items-center space-x-3">
+                <img src="{{ url_for('static', filename='Images/Icon.png') }}" alt="Parkyspot" class="h-10 w-10">
+                <div>
+                    <span class="text-2xl font-bold gradient-text">Parkyspot</span>
+                    <span
+                        class="ml-2 px-2 py-0.5 bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-full">ADMIN</span>
+                </div>
+            </a>
+            <div class="flex items-center space-x-4">
+                <a href="{{ url_for('admin_dashboard') }}"
+                    class="text-gray-600 hover:text-indigo-600 font-medium transition-colors">Dashboard</a>
+                <a href="{{ url_for('logout') }}"
+                    class="bg-red-50 text-red-600 px-4 py-2 rounded-xl font-medium hover:bg-red-100 transition-colors">
+                    Logout
+                </a>
+            </div>
         </div>
     </nav>
 
-    <div class="max-w-2xl mx-auto py-8 px-4">
-        <h1 class="text-2xl font-bold mb-6">Add New Parking Spot</h1>
+    <!-- Main Content -->
+    <main class="container mx-auto px-6 pt-24 pb-12">
+        <!-- Back Button -->
+        <a href="{{ url_for('admin_dashboard') }}"
+            class="inline-flex items-center text-gray-600 hover:text-indigo-600 mb-6 transition-colors">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18">
+                </path>
+            </svg>
+            Back to Dashboard
+        </a>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Form Section -->
-            <div class="bg-white p-6 rounded-lg shadow-md">
-                <form method="POST" action="{{ url_for('add_parking_spot') }} " class="space-y-4">
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">Add New Parking Spot</h1>
+            <p class="text-gray-600 mt-1">Add a new parking spot with a sensor to an existing parking area.</p>
+        </div>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div
+            class="mb-6 px-4 py-3 rounded-xl {{ 'bg-red-100 border border-red-200 text-red-700' if category == 'error' else 'bg-green-100 border border-green-200 text-green-700' }}">
+            <div class="flex items-center">
+                {% if category == 'error' %}
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                {% else %}
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                {% endif %}
+                <span>{{ message }}</span>
+            </div>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <div class="max-w-2xl mx-auto">
+            <div class="bg-white rounded-2xl shadow-sm p-8">
+                <div class="flex items-center mb-6">
+                    <div
+                        class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mr-4">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z">
+                            </path>
+                        </svg>
+                    </div>
                     <div>
-                        <label for="parking_area" class="block text-sm font-medium text-gray-700">Parking Area</label>
-                        <select id="parking_area" 
-                                name="area_id" 
-                                required 
-                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        <h2 class="text-xl font-bold text-gray-800">Parking Spot Details</h2>
+                        <p class="text-gray-500 text-sm">Connect your ESP32 sensor to this spot</p>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ url_for('add_parking_spot') }}" class="space-y-6">
+                    <div>
+                        <label for="area_id" class="block text-sm font-medium text-gray-700 mb-2">Select Parking
+                            Area</label>
+                        <select id="area_id" name="area_id" required
+                            class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none input-focus transition-all">
+                            <option value="">Choose a parking area...</option>
                             {% for area in parking_areas %}
-                            <option value="{{ area.id }}">{{ area.name }}</option>
+                            <option value="{{ area.id }}">{{ area.name }} ({{ area.total_spots }} spots)</option>
                             {% endfor %}
                         </select>
                     </div>
 
-                    <div>
-                        <label for="spot_identifier" class="block text-sm font-medium text-gray-700">Spot Identifier</label>
-                        <input type="text" 
-                               id="spot_identifier" 
-                               name="spot_identifier" 
-                               required 
-                               placeholder="e.g. A1, B2"
-                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="spot_identifier" class="block text-sm font-medium text-gray-700 mb-2">Spot
+                                Identifier</label>
+                            <input type="text" id="spot_identifier" name="spot_identifier" required
+                                placeholder="e.g., A1"
+                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none input-focus transition-all uppercase">
+                            <p class="text-xs text-gray-500 mt-1">Unique identifier for this spot (e.g., A1, B2)</p>
+                        </div>
+                        <div>
+                            <label for="sensor_id" class="block text-sm font-medium text-gray-700 mb-2">Sensor
+                                ID</label>
+                            <input type="text" id="sensor_id" name="sensor_id" required placeholder="e.g., 1"
+                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none input-focus transition-all">
+                            <p class="text-xs text-gray-500 mt-1">ESP32 sensor ID for this spot</p>
+                        </div>
                     </div>
 
-                    <div>
-                        <label for="sensor_id" class="block text-sm font-medium text-gray-700">Sensor ID</label>
-                        <input type="text" 
-                               id="sensor_id" 
-                               name="sensor_id" 
-                               required 
-                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="latitude" class="block text-sm font-medium text-gray-700 mb-2">Latitude
+                                (Optional)</label>
+                            <input type="number" id="latitude" name="latitude" step="any" placeholder="26.2183"
+                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none input-focus transition-all">
+                        </div>
+                        <div>
+                            <label for="longitude" class="block text-sm font-medium text-gray-700 mb-2">Longitude
+                                (Optional)</label>
+                            <input type="number" id="longitude" name="longitude" step="any" placeholder="78.1828"
+                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none input-focus transition-all">
+                        </div>
                     </div>
 
-                    <div>
-                        <label for="latitude" class="block text-sm font-medium text-gray-700">Latitude</label>
-                        <input type="number" 
-                               id="latitude" 
-                               name="latitude" 
-                               step="any" 
-                               required 
-                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    <!-- Info Box -->
+                    <div class="bg-indigo-50 rounded-xl p-4">
+                        <div class="flex">
+                            <svg class="w-5 h-5 text-indigo-500 mr-3 mt-0.5" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <div>
+                                <h4 class="font-medium text-indigo-800">Sensor Configuration</h4>
+                                <p class="text-sm text-indigo-700 mt-1">
+                                    Make sure your ESP32 sensor is configured to send data with the matching Sensor ID.
+                                    The sensor should send HTTP POST requests to <code
+                                        class="bg-indigo-100 px-1 rounded">/update-sensor-data</code>.
+                                </p>
+                            </div>
+                        </div>
                     </div>
 
-                    <div>
-                        <label for="longitude" class="block text-sm font-medium text-gray-700">Longitude</label>
-                        <input type="number" 
-                               id="longitude" 
-                               name="longitude" 
-                               step="any" 
-                               required 
-                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    <!-- Used Sensor IDs -->
+                    {% if used_sensors %}
+                    <div class="bg-yellow-50 rounded-xl p-4">
+                        <div class="flex">
+                            <svg class="w-5 h-5 text-yellow-600 mr-3 mt-0.5" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+                                </path>
+                            </svg>
+                            <div>
+                                <h4 class="font-medium text-yellow-800">Already Used Sensor IDs</h4>
+                                <p class="text-sm text-yellow-700 mt-1">
+                                    The following sensor IDs are already in use:
+                                    <span class="font-semibold">{{ used_sensors|join(', ') }}</span>
+                                </p>
+                                <p class="text-xs text-yellow-600 mt-1">Use a different sensor ID to avoid conflicts.
+                                </p>
+                            </div>
+                        </div>
                     </div>
+                    {% endif %}
 
-                    <div class="flex justify-end space-x-3">
-                        <a href="/" 
-                           class="bg-gray-200 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-300">
+                    <div class="flex justify-end space-x-4 pt-4">
+                        <a href="{{ url_for('admin_dashboard') }}"
+                            class="px-6 py-3 bg-gray-100 text-gray-700 rounded-xl font-medium hover:bg-gray-200 transition-colors">
                             Cancel
                         </a>
-                        <button type="submit" 
-                                class="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700">
+                        <button type="submit" class="btn-primary text-white px-6 py-3 rounded-xl font-medium">
                             Add Parking Spot
                         </button>
                     </div>
                 </form>
             </div>
-
-            <!-- Map Section -->
-            <div class="bg-white p-6 rounded-lg shadow-md">
-                <div id="map" class="h-96 rounded-md"></div>
-                <p class="mt-2 text-sm text-gray-600">Click on the map to set spot location</p>
-            </div>
         </div>
-    </div>
-
-    <script>
-        // Initialize map
-        const map = L.map('map').setView([20.5937, 78.9629], 5);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap contributors'
-        }).addTo(map);
-
-        let marker;
-
-        // Handle map clicks
-        map.on('click', function(e) {
-            const { lat, lng } = e.latlng;
-            
-            // Update form fields
-            document.getElementById('latitude').value = lat.toFixed(6);
-            document.getElementById('longitude').value = lng.toFixed(6);
-            
-            // Update or add marker
-            if (marker) {
-                marker.setLatLng([lat, lng]);
-            } else {
-                marker = L.marker([lat, lng]).addTo(map);
-            }
-        });
-
-        // Center map on selected parking area if available
-        document.getElementById('parking_area').addEventListener('change', function(e) {
-            const areaId = e.target.value;
-            // You'll need to add an API endpoint to get area coordinates
-            fetch(`/api/parking-area/${areaId}`)
-                .then(response => response.json())
-                .then(area => {
-                    map.setView([area.latitude, area.longitude], 18);
-                });
-        });
-    </script>
+    </main>
 </body>
+
 </html>
