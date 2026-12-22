@@ -1,227 +1,80 @@
+{% from '_macros.html' import inr, field, password with context %}
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Parking Slot Monitor - Parkyspot</title>
-    <script src="https://cdn.socket.io/4.6.0/socket.io.min.js"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="shortcut icon" href="{{ url_for('static', filename='Images/Icon.png') }}" type="image/x-icon">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
-        rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                },
-            },
-        }
-    </script>
-    <style>
-        * {
-            font-family: 'Inter', sans-serif;
-        }
-
-        .gradient-text {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .slot-card {
-            transition: all 0.3s ease;
-        }
-
-        .slot-card.available {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-        }
-
-        .slot-card.occupied {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-        }
-
-        .slot-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.25);
-        }
-
-        .live-dot {
-            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-        }
-
-        @keyframes pulse {
-
-            0%,
-            100% {
-                opacity: 1;
-            }
-
-            50% {
-                opacity: 0.5;
-            }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sensors - Parkyspot</title>
+  {% include '_head.html' %}
+  <script src="https://cdn.socket.io/4.6.0/socket.io.min.js"></script>
+  <style>
+    .sensor { flex-direction: column; justify-content: flex-end; gap: 6px; width: 92px; height: 132px; padding-bottom: 6px; }
+    .sensor .car { width: 40px; height: 73px; }
+    .sensor[data-status=Available] .car { visibility: hidden; }
+  </style>
 </head>
 
-<body class="bg-gray-50 min-h-screen">
-    <!-- Navbar -->
-    <nav class="bg-white shadow-sm fixed w-full z-50">
-        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
-            <a href="{{ url_for('index') }}" class="flex items-center space-x-3">
-                <img src="{{ url_for('static', filename='Images/Icon.png') }}" alt="Parkyspot" class="h-10 w-10">
-                <span class="text-2xl font-bold gradient-text">Parkyspot</span>
-            </a>
-            <div class="flex items-center space-x-3">
-                <span class="w-2.5 h-2.5 bg-green-500 rounded-full live-dot"></span>
-                <span class="text-sm text-green-600 font-medium">Live Monitoring</span>
-            </div>
-        </div>
-    </nav>
+<body class="min-h-screen flex flex-col">
+  {% set active = 'Sensors' %}
+  {% include '_nav.html' %}
 
-    <!-- Main Content -->
-    <main class="container mx-auto px-6 pt-24 pb-12">
-        <div class="text-center mb-12">
-            <h1 class="text-4xl font-bold text-gray-800 mb-4">
-                Parking Slot <span class="gradient-text">Availability</span>
-            </h1>
-            <p class="text-gray-600 max-w-2xl mx-auto">
-                Real-time monitoring of parking slot availability. Green indicates available, red indicates occupied.
-            </p>
-        </div>
+  <main id="main" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    {% include '_flash.html' %}
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Sensors</h1>
+    <p class="mt-2 text-lg text-muted">Latest reading from each sensor. A car means the slot is occupied.</p>
+    <p id="connection-status" role="status" class="mt-2 font-semibold text-muted">Connecting</p>
 
-        <!-- Legend -->
-        <div class="flex justify-center gap-8 mb-10">
-            <div class="flex items-center">
-                <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 mr-3 shadow"></span>
-                <span class="text-gray-700 font-medium">Available</span>
-            </div>
-            <div class="flex items-center">
-                <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-red-500 to-red-600 mr-3 shadow"></span>
-                <span class="text-gray-700 font-medium">Occupied</span>
-            </div>
-        </div>
+    {# Newest reading of each sensor. `order` puts 2 before 10. #}
+    <div id="slot-container" class="bays mt-8 {{ 'hidden' if not sensor_data }}">
+      {% for sensor_id, readings in sensor_data|groupby('sensor_id') %}
+      <div id="slot-{{ sensor_id }}" class="bay sensor" style="order: {{ sensor_id|int }}" data-status="{{ readings[0].status }}">
+        <span class="car"></span>
+        <span class="text-lg">{{ sensor_id }}</span>
+        <span class="status">{{ readings[0].status }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <p id="no-readings" class="mt-8 text-lg text-muted {{ 'hidden' if sensor_data }}">No readings yet. A slot appears here once its sensor reports.</p>
 
-        <!-- Slot Container -->
-        <div id="slot-container"
-            class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 max-w-5xl mx-auto">
-            <!-- Initial placeholders for slots -->
-            <div id="slot-1" class="slot-card rounded-2xl p-8 text-white shadow-lg">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-2xl font-bold">Slot 1</h2>
-                    <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4">
-                            </path>
-                        </svg>
-                    </div>
-                </div>
-                <p class="text-lg font-medium opacity-90">Loading...</p>
-            </div>
-            <div id="slot-2" class="slot-card rounded-2xl p-8 text-white shadow-lg">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-2xl font-bold">Slot 2</h2>
-                    <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4">
-                            </path>
-                        </svg>
-                    </div>
-                </div>
-                <p class="text-lg font-medium opacity-90">Loading...</p>
-            </div>
-            <div id="slot-3" class="slot-card rounded-2xl p-8 text-white shadow-lg">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-2xl font-bold">Slot 3</h2>
-                    <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4">
-                            </path>
-                        </svg>
-                    </div>
-                </div>
-                <p class="text-lg font-medium opacity-90">Loading...</p>
-            </div>
-            <div id="slot-4" class="slot-card rounded-2xl p-8 text-white shadow-lg">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-2xl font-bold">Slot 4</h2>
-                    <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4">
-                            </path>
-                        </svg>
-                    </div>
-                </div>
-                <p class="text-lg font-medium opacity-90">Loading...</p>
-            </div>
-        </div>
+  </main>
 
-        <!-- Connection Status -->
-        <div class="text-center mt-12">
-            <div id="connection-status"
-                class="inline-flex items-center px-4 py-2 rounded-full bg-yellow-100 text-yellow-700">
-                <svg class="w-4 h-4 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-                    </path>
-                </svg>
-                Connecting to server...
-            </div>
-        </div>
-    </main>
+  {% include '_footer.html' %}
 
-    <script>
-        const socket = io();
+  <script>
+    const socket = io();
+    const status = document.getElementById('connection-status');
+    const setStatus = (text, live) => {
+      status.textContent = text;
+      status.className = `mt-2 font-semibold ${live ? 'text-free' : 'text-taken'}`;
+    };
+    const offline = () => setStatus('Live updates are off. Reload for the latest readings.', false);
+    socket.on('connect', () => setStatus('Updating live', true));
+    socket.on('disconnect', offline);
+    socket.on('connect_error', offline);
 
-        // Update connection status
-        socket.on('connect', () => {
-            console.log('WebSocket connected');
-            document.getElementById('connection-status').innerHTML = `
-                <span class="w-2.5 h-2.5 bg-green-500 rounded-full mr-2"></span>
-                Connected to server
-            `;
-            document.getElementById('connection-status').className =
-                'inline-flex items-center px-4 py-2 rounded-full bg-green-100 text-green-700';
-        });
+    // Update each slot in place, adding one for a sensor seen for the first time
+    socket.on('sensor_update', readings => {
+      const container = document.getElementById('slot-container');
+      container.classList.remove('hidden');
+      document.getElementById('no-readings').classList.add('hidden');
+      readings.forEach(reading => {
+        let slot = document.getElementById(`slot-${reading.sensor_id}`);
+        if (!slot) {
+          slot = document.createElement('div');
+          slot.id = `slot-${reading.sensor_id}`;
+          slot.className = 'bay sensor';
+          slot.style.order = reading.sensor_id;
+          slot.innerHTML = '<span class="car"></span><span class="text-lg"></span><span class="status"></span>';
+          slot.children[1].textContent = reading.sensor_id;
+          container.append(slot);
+        }
+        slot.dataset.status = reading.status;
+        slot.querySelector('.status').textContent = reading.status;
+      });
+    });
+  </script>
 
-        socket.on('disconnect', () => {
-            console.log('WebSocket disconnected');
-            document.getElementById('connection-status').innerHTML = `
-                <span class="w-2.5 h-2.5 bg-red-500 rounded-full mr-2"></span>
-                Disconnected - Reconnecting...
-            `;
-            document.getElementById('connection-status').className =
-                'inline-flex items-center px-4 py-2 rounded-full bg-red-100 text-red-700';
-        });
-
-        // Update parking slots dynamically
-        socket.on('sensor_update', (data) => {
-            data.forEach((slot) => {
-                const slotElement = document.getElementById(`slot-${slot.sensor_id}`);
-                const isAvailable = slot.status === "Available";
-
-                if (slotElement) {
-                    // Update card classes
-                    slotElement.className = `slot-card rounded-2xl p-8 text-white shadow-lg ${isAvailable ? 'available' : 'occupied'}`;
-
-                    // Update status text
-                    const statusElement = slotElement.querySelector('p');
-                    if (statusElement) {
-                        statusElement.textContent = slot.status;
-                    }
-                }
-            });
-        });
-    </script>
 </body>
 
 </html>

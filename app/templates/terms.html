@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terms of Service - Parkyspot</title>
+  {% include '_head.html' %}
+</head>
+
+<body class="min-h-screen flex flex-col">
+  {% set active = '' %}
+  {% include '_nav.html' %}
+
+  <main id="main" class="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Terms of Service</h1>
+    <div class="mt-6 space-y-4 text-lg">
+      <p>Parkyspot is a student IoT project, shown here as a demonstration. It is not a commercial parking service.</p>
+      <h2 class="pt-4 text-xl font-bold">Bookings</h2>
+      <p>A booking made here is a demonstration. It does not reserve a real parking space. Prices are examples and no payment is taken.</p>
+      <h2 class="pt-4 text-xl font-bold">Slot status</h2>
+      <p>Slot status can come from a test board or from simulated readings. Do not rely on it to find parking.</p>
+      <h2 class="pt-4 text-xl font-bold">Your account</h2>
+      <p>Use a password you do not use anywhere else. Accounts and bookings may be removed at any time.</p>
+      <p class="pt-4">See also the <a href="{{ url_for('privacy') }}" class="link">Privacy Policy</a>.</p>
+    </div>
+
+  </main>
+
+  {% include '_footer.html' %}
+</body>
+
+</html>

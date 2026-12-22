@@ -1,0 +1,49 @@
+{% from '_macros.html' import inr, field, password with context %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add parking spot - Parkyspot</title>
+  {% include '_head.html' %}
+</head>
+
+<body class="min-h-screen flex flex-col">
+  {% set active = '' %}
+  {% include '_nav.html' %}
+
+  <main id="main" class="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    {% include '_flash.html' %}
+    <a href="{{ url_for('admin_dashboard') }}" class="link inline-flex items-center min-h-[44px]">Back to admin</a>
+    <h1 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight">Add a parking spot</h1>
+
+    <form method="POST" action="{{ url_for('add_parking_spot') }}" class="mt-8 space-y-5">
+      <div>
+        <label for="area_id" class="label">Parking area</label>
+        <select id="area_id" name="area_id" required class="field">
+          <option value="">Choose an area</option>
+          {% for area in parking_areas %}
+          <option value="{{ area.id }}" {{ 'selected' if request.form.get('area_id') == area.id|string }}>{{ area.name }} ({{ area.total_spots }} spots)</option>
+          {% endfor %}
+        </select>
+      </div>
+      {{ field('spot_identifier', 'Spot name', hint='Unique across all areas, for example A1.', required=true, maxlength=10) }}
+      {{ field('sensor_id', 'Sensor ID', hint=('Already in use: ' ~ used_sensors|join(', ')) if used_sensors else 'The number the ESP32 sends for this sensor.', required=true, maxlength=50) }}
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-4">
+        {{ field('latitude', 'Latitude (optional)', type='number', step='any') }}
+        {{ field('longitude', 'Longitude (optional)', type='number', step='any') }}
+      </div>
+      <p class="text-muted">The ESP32 reports by sending a POST request to <code class="text-ink break-all">/update-sensor-data</code> with this sensor ID.</p>
+      <div class="flex flex-col sm:flex-row gap-3 pt-2">
+        <button type="submit" class="btn btn-main">Add parking spot</button>
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-plain">Cancel</a>
+      </div>
+    </form>
+
+  </main>
+
+  {% include '_footer.html' %}
+</body>
+
+</html>

@@ -1,0 +1,47 @@
+{# Shared top bar. Set `active` to one of the labels below before including. #}
+{% set links = [('Find parking', url_for('index')), ('Hardware', url_for('hardware'))] %}
+{% if current_user %}{% set links = links + [('My bookings', url_for('user_dashboard'))] %}{% endif %}
+{% if current_user and current_user.is_admin() %}
+{% set links = links + [('Admin', url_for('admin_dashboard')), ('Sensors', url_for('sensor')), ('Users', url_for('admin_users'))] %}
+{% endif %}
+<a href="#main" class="btn btn-main sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60]">Skip to content</a>
+<header class="sticky top-0 z-50 bg-white border-b border-line">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <a href="{{ url_for('index') }}" class="flex items-center gap-2.5 min-h-[44px]">
+      <img src="{{ url_for('static', filename='Images/Icon.png') }}" alt="" width="36" height="36" class="w-9 h-9">
+      <span class="text-xl font-extrabold">Parkyspot</span>
+    </a>
+
+    <nav class="hidden lg:flex items-center gap-1" aria-label="Main">
+      {% for label, href in links %}
+      <a href="{{ href }}" {% if label == active %}aria-current="page" {% endif %}
+        class="px-3 py-2.5 whitespace-nowrap font-semibold {{ 'text-sign underline decoration-2 underline-offset-8' if label == active else 'text-ink hover:text-sign' }}">{{ label }}</a>
+      {% endfor %}
+      {% if current_user %}
+      <a href="{{ url_for('logout') }}" class="btn btn-plain ml-3">Log out</a>
+      {% else %}
+      <a href="{{ url_for('signup') }}" class="px-3 py-2.5 whitespace-nowrap font-semibold hover:text-sign">Create account</a>
+      <a href="{{ url_for('login') }}" class="btn btn-main ml-2">Log in</a>
+      {% endif %}
+    </nav>
+
+    <details class="menu lg:hidden relative">
+      <summary class="btn btn-plain">Menu</summary>
+      <nav class="absolute right-0 top-[52px] w-60 bg-white border border-line rounded-md shadow-lg py-2" aria-label="Main">
+        {% if current_user %}
+        <p class="px-4 py-2 text-sm text-muted truncate">Logged in as {{ current_user.username }}</p>
+        {% endif %}
+        {% for label, href in links %}
+        <a href="{{ href }}" {% if label == active %}aria-current="page" {% endif %}
+          class="block px-4 py-3 font-semibold hover:bg-wash {{ 'text-sign' if label == active }}">{{ label }}</a>
+        {% endfor %}
+        {% if current_user %}
+        <a href="{{ url_for('logout') }}" class="block px-4 py-3 font-semibold hover:bg-wash">Log out</a>
+        {% else %}
+        <a href="{{ url_for('login') }}" class="block px-4 py-3 font-semibold hover:bg-wash">Log in</a>
+        <a href="{{ url_for('signup') }}" class="block px-4 py-3 font-semibold hover:bg-wash">Create account</a>
+        {% endif %}
+      </nav>
+    </details>
+  </div>
+</header>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy - Parkyspot</title>
+  {% include '_head.html' %}
+</head>
+
+<body class="min-h-screen flex flex-col">
+  {% set active = '' %}
+  {% include '_nav.html' %}
+
+  <main id="main" class="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Privacy Policy</h1>
+    <div class="mt-6 space-y-4 text-lg">
+      <h2 class="text-xl font-bold">What is stored</h2>
+      <p>When you create an account, Parkyspot stores your username, your email address and a hash of your password. The password itself is not stored. Your bookings are stored with your account.</p>
+      <h2 class="pt-4 text-xl font-bold">Who can see it</h2>
+      <p>The site administrator can see usernames, email addresses and roles. This information is not shown to other visitors.</p>
+      <h2 class="pt-4 text-xl font-bold">Cookies</h2>
+      <p>One cookie keeps you logged in. There are no advertising or analytics cookies set by this site.</p>
+      <h2 class="pt-4 text-xl font-bold">Other services</h2>
+      <p>Your browser loads the map from OpenStreetMap, the font from Google Fonts, and code from the Tailwind, unpkg and Socket.IO networks. Those services receive your IP address.</p>
+      <h2 class="pt-4 text-xl font-bold">Deleting your data</h2>
+      <p>To have your account deleted, <a href="https://github.com/0xASR-dev/parky_spot/issues" class="link">open an issue on GitHub</a> with your username. Issues are public, so leave out your email address.</p>
+      <p class="pt-4">See also the <a href="{{ url_for('terms') }}" class="link">Terms of Service</a>.</p>
+    </div>
+
+  </main>
+
+  {% include '_footer.html' %}
+</body>
+
+</html>

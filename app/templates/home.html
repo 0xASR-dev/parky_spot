@@ -1,634 +1,172 @@
+{% from '_macros.html' import inr, field, password with context %}
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Parkyspot - Smart Parking Solution</title>
-  <link rel="shortcut icon" href="/static/Images/Icon.png" type="image/x-icon" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parkyspot - Find and book parking</title>
+  {% include '_head.html' %}
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.socket.io/4.6.0/socket.io.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
-    rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          },
-        },
-      },
-    }
-  </script>
   <style>
-    * {
-      font-family: 'Inter', sans-serif;
-    }
-
-    .gradient-bg {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    }
-
-    .gradient-text {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-
-    .glass-card {
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-    }
-
-    .hero-gradient {
-      background: linear-gradient(135deg, #1e3a5f 0%, #0f1c2e 50%, #1a1a2e 100%);
-    }
-
-    .search-glow:focus-within {
-      box-shadow: 0 0 30px rgba(102, 126, 234, 0.4);
-    }
-
-    .card-hover {
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .card-hover:hover {
-      transform: translateY(-8px);
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-    }
-
-    .animate-float {
-      animation: float 6s ease-in-out infinite;
-    }
-
-    @keyframes float {
-
-      0%,
-      100% {
-        transform: translateY(0px);
-      }
-
-      50% {
-        transform: translateY(-20px);
-      }
-    }
-
-    .animate-pulse-slow {
-      animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    }
-
-    .parking-marker {
-      width: 30px;
-      height: 30px;
-    }
-
-    .marker-pin {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      border: 3px solid white;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      transition: all 0.3s ease;
-    }
-
-    .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
-    }
-
-    .feature-card {
-      transition: all 0.3s ease;
-    }
-
-    .feature-card:hover {
-      transform: scale(1.05);
-    }
-
-    .feature-card:hover .feature-icon {
-      transform: rotate(10deg) scale(1.1);
-    }
-
-    .feature-icon {
-      transition: all 0.3s ease;
-    }
+    .pin { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding-top: 3px; border-radius: 6px; border: 2px solid #fff; background: #1a3a8f; color: #fff; font: 700 16px/1 'Overpass', sans-serif; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
+    .pin.full { background: #a8231c; }
+    .leaflet-popup-content-wrapper { border-radius: 6px; }
+    .leaflet-popup-content { font: 400 16px/1.4 'Overpass', sans-serif; }
+    .leaflet-container a.btn-main { color: #fff; }
   </style>
 </head>
 
-<body class="bg-gray-50 font-sans">
-  <!-- Header -->
-  <header class="bg-white/90 backdrop-blur-md shadow-sm fixed w-full z-50 transition-all duration-300">
-    <div class="container mx-auto px-6 py-4 flex justify-between items-center">
-      <div class="flex items-center space-x-3">
-        <img src="/static/Images/Icon.png" alt="Parkyspot Logo" class="h-10 w-10" />
-        <h1 class="text-2xl font-bold gradient-text">Parkyspot</h1>
-      </div>
-      <nav class="flex items-center space-x-6">
-        <a href="/" class="text-gray-700 hover:text-indigo-600 font-medium transition-colors">Home</a>
-        <a href="#parking-spots" class="text-gray-700 hover:text-indigo-600 font-medium transition-colors">Find
-          Parking</a>
-        {% if current_user %}
-        <a href="{{ url_for('user_dashboard') }}"
-          class="text-gray-700 hover:text-indigo-600 font-medium transition-colors">Dashboard</a>
-        <a href="{{ url_for('logout') }}"
-          class="bg-gray-100 text-gray-700 px-4 py-2 rounded-full hover:bg-gray-200 font-medium transition-all">Logout</a>
-        {% else %}
-        <a href="{{ url_for('login') }}" class="btn-primary text-white px-6 py-2.5 rounded-full font-medium">Login</a>
-        {% endif %}
-      </nav>
-    </div>
-  </header>
+<body class="min-h-screen flex flex-col">
+  {% set active = 'Find parking' %}
+  {% include '_nav.html' %}
 
-  <!-- Hero Section -->
-  <section class="hero-gradient min-h-screen flex items-center relative overflow-hidden pt-20">
-    <!-- Animated Background Elements -->
-    <div class="absolute inset-0 overflow-hidden">
-      <div class="absolute top-20 left-10 w-72 h-72 bg-indigo-500/20 rounded-full blur-3xl animate-float"></div>
-      <div class="absolute bottom-20 right-10 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl animate-float"
-        style="animation-delay: -3s;"></div>
-      <div class="absolute top-1/2 left-1/2 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl animate-pulse-slow"></div>
-    </div>
+  <main id="main" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    {% include '_flash.html' %}
+    <div id="parking-spots" class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+      <div class="min-w-0">
+        <h1 class="text-4xl sm:text-5xl font-extrabold leading-[1.1] tracking-tight">Find a free parking slot</h1>
+        <p class="mt-4 text-lg text-muted max-w-[48ch]">Sensors in each parking area show which slots are free. Pick an area and book by the hour.</p>
 
-    <div class="container mx-auto px-6 relative z-10">
-      <div class="max-w-4xl mx-auto text-center">
-        <h2 class="text-5xl md:text-7xl font-extrabold text-white leading-tight mb-6">
-          Find Parking
-          <span class="block bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">Made
-            Easy</span>
-        </h2>
-        <p class="text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
-          Locate and book your parking spot in seconds with real-time availability. Smart parking for smart cities.
-        </p>
+        <form id="searchForm" class="mt-8" role="search">
+          <label for="locationSearch" class="label">Parking area</label>
+          <input type="search" id="locationSearch" class="field" placeholder="Search by name" autocomplete="off">
+        </form>
+        <p id="searchStatus" class="hint" role="status"></p>
 
-        <!-- Search Box -->
-        <div class="max-w-2xl mx-auto">
-          <form id="searchForm" class="relative">
-            <div class="glass-card rounded-2xl p-2 search-glow transition-all duration-300">
-              <div class="flex items-center">
-                <div class="flex-1 flex items-center px-4">
-                  <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                  </svg>
-                  <input type="text" id="locationSearch" name="location"
-                    placeholder="Search by parking area name (e.g., Gole ka Mandir)"
-                    class="w-full px-4 py-4 bg-transparent text-gray-800 placeholder-gray-500 focus:outline-none text-lg" />
-                </div>
-                <button type="submit"
-                  class="btn-primary text-white px-8 py-4 rounded-xl font-semibold flex items-center space-x-2">
-                  <span>Search</span>
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3">
-                    </path>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </form>
-
-          <!-- Quick Stats -->
-          <div class="flex justify-center gap-8 mt-8">
-            <div class="text-center">
-              <div class="text-3xl font-bold text-white">{{ parking_areas|length }}</div>
-              <div class="text-gray-400 text-sm">Parking Areas</div>
-            </div>
-            <div class="text-center">
-              <div class="text-3xl font-bold text-white">{{ parking_areas | sum(attribute='available_spots') }}</div>
-              <div class="text-gray-400 text-sm">Available Spots</div>
-            </div>
-            <div class="text-center">
-              <div class="text-3xl font-bold text-white">24/7</div>
-              <div class="text-gray-400 text-sm">Support</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Scroll Indicator -->
-    <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce">
-      <svg class="w-8 h-8 text-white/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
-      </svg>
-    </div>
-  </section>
-
-  <!-- Nearby Parking Spots -->
-  <section id="parking-spots" class="py-20 bg-gray-50">
-    <div class="container mx-auto px-6">
-      <div class="text-center mb-12">
-        <h3 class="text-4xl font-bold text-gray-800 mb-4">
-          Nearby <span class="gradient-text">Parking Spots</span>
-        </h3>
-        <p class="text-gray-600 max-w-2xl mx-auto">
-          Find the perfect parking spot near your destination. Real-time availability updates powered by IoT sensors.
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <!-- Map Section -->
-        <div class="glass-card rounded-2xl p-4 shadow-xl">
-          <div id="map" class="h-96 lg:h-full min-h-[400px] rounded-xl overflow-hidden"></div>
-        </div>
-
-        <!-- List of Parking Areas -->
-        <div class="space-y-4" id="parkingSpotsList">
-          <h4 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
-            <span class="w-3 h-3 bg-green-500 rounded-full mr-3 animate-pulse"></span>
-            Available Parking Areas
-          </h4>
+        <ul id="areaList" class="mt-4 border-t border-line">
           {% for area in parking_areas %}
-          <div class="glass-card rounded-xl p-6 card-hover shadow-lg">
-            <div class="flex justify-between items-start">
-              <div class="flex-1">
-                <h4 class="text-xl font-bold text-gray-800 mb-2">{{ area.name }}</h4>
-                <div class="flex items-center text-gray-600 mb-3">
-                  <svg class="w-5 h-5 mr-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
-                    </path>
-                  </svg>
-                  <span class="font-medium">₹{{ area.hourly_rate }}/hr</span>
-                </div>
-                <div class="flex items-center gap-4">
-                  <span
-                    class="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium
-                        {% if area.available_spots > 0 %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %}">
-                    <span
-                      class="w-2 h-2 rounded-full mr-2 {% if area.available_spots > 0 %}bg-green-500{% else %}bg-red-500{% endif %}"></span>
-                    {{ 'Available' if area.available_spots > 0 else 'Full' }}
-                  </span>
-                  <span class="text-sm text-gray-500">
-                    <span class="font-semibold text-gray-700">{{ area.available_spots }}</span>/{{ area.total_spots }}
-                    spots
-                  </span>
-                </div>
+          <li class="py-6 border-b border-line" data-name="{{ area.name|lower }}">
+            <div class="flex items-start justify-between gap-4">
+              <div class="min-w-0">
+                <h2 class="text-xl font-bold break-words">{{ area.name }}</h2>
+                <p class="mt-1 text-muted num">
+                  <span class="font-bold {{ 'text-free' if area.available_spots else 'text-taken' }}">{{ area.available_spots ~ ' of ' ~ area.total_spots ~ ' free' if area.available_spots else 'Full' }}</span>,
+                  {{ inr(area.hourly_rate) }} an hour
+                </p>
               </div>
-              {% if area.available_spots > 0 %}
-              <a href="/slotbooking/{{ area.id }}"
-                class="btn-primary text-white px-6 py-3 rounded-xl font-semibold flex items-center space-x-2 ml-4">
-                <span>Book Now</span>
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3">
-                  </path>
-                </svg>
-              </a>
-              {% else %}
-              <button disabled
-                class="bg-gray-300 text-gray-500 px-6 py-3 rounded-xl font-semibold cursor-not-allowed ml-4">
-                Full
-              </button>
+              {% if area.available_spots %}
+              <a href="{{ url_for('slot_booking', area_id=area.id) }}" class="btn btn-main" aria-label="Book a slot at {{ area.name }}">Book a slot</a>
               {% endif %}
             </div>
-          </div>
+            {% if area.spots %}
+            <ul class="bays mt-4" aria-label="Slots at {{ area.name }}">
+              {% for spot in area.spots[:24] %}
+              <li class="bay">
+                {% if spot.is_available %}{{ spot.spot_identifier }}<span class="sr-only"> free</span>
+                {% else %}<span class="car"></span><span class="sr-only">{{ spot.spot_identifier }} occupied</span>{% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+            {% if area.spots|length > 24 %}<p class="hint">and {{ area.spots|length - 24 }} more slots</p>{% endif %}
+            {% endif %}
+          </li>
+          {% else %}
+          <li class="py-8 text-muted">No parking areas have been added yet.</li>
           {% endfor %}
-        </div>
+        </ul>
+        <script type="application/json" id="areaData">{{ parking_areas|tojson }}</script>
+      </div>
+
+      <div class="min-w-0">
+        <div id="map" class="isolate h-80 sm:h-[420px] lg:h-[calc(100vh-160px)] lg:min-h-[420px] lg:sticky lg:top-24 rounded-md bg-wash"></div>
       </div>
     </div>
-  </section>
 
-  <!-- How It Works Section -->
-  <section class="py-20 bg-white">
-    <div class="container mx-auto px-6">
-      <div class="text-center mb-16">
-        <h3 class="text-4xl font-bold text-gray-800 mb-4">
-          How It <span class="gradient-text">Works</span>
-        </h3>
-        <p class="text-gray-600 max-w-2xl mx-auto">
-          Book your parking spot in three simple steps
-        </p>
-      </div>
+    <section class="mt-16 sm:mt-24 max-w-3xl">
+      <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Booking a slot</h2>
+      <ol class="mt-6 space-y-4 text-lg list-decimal pl-6 marker:font-bold marker:text-sign">
+        <li class="pl-2">Choose a parking area and a free slot in it.</li>
+        <li class="pl-2">Choose an hour between 08:00 and 22:00. Each booking lasts one hour.</li>
+        <li class="pl-2">Show the QR code from your booking at the parking entrance.</li>
+      </ol>
+      <p class="mt-6 text-lg">Slot status comes from an ESP32 board. <a href="{{ url_for('hardware') }}" class="link">See how the hardware works</a></p>
+    </section>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
-        <!-- Step 1 -->
-        <div class="feature-card text-center p-8 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50">
-          <div
-            class="feature-icon w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-2xl flex items-center justify-center shadow-lg">
-            <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-            </svg>
-          </div>
-          <h4 class="text-xl font-bold text-gray-800 mb-3">Find a Spot</h4>
-          <p class="text-gray-600">
-            Search for available parking spots near your destination using our smart search.
-          </p>
-        </div>
+  </main>
 
-        <!-- Step 2 -->
-        <div class="feature-card text-center p-8 rounded-2xl bg-gradient-to-br from-purple-50 to-pink-50">
-          <div
-            class="feature-icon w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center shadow-lg">
-            <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
-              </path>
-            </svg>
-          </div>
-          <h4 class="text-xl font-bold text-gray-800 mb-3">Book a Slot</h4>
-          <p class="text-gray-600">
-            Select your preferred time slot and confirm your booking instantly.
-          </p>
-        </div>
-
-        <!-- Step 3 -->
-        <div class="feature-card text-center p-8 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50">
-          <div
-            class="feature-icon w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-2xl flex items-center justify-center shadow-lg">
-            <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-            </svg>
-          </div>
-          <h4 class="text-xl font-bold text-gray-800 mb-3">Park and Go</h4>
-          <p class="text-gray-600">
-            Use your QR code for quick check-in and park your vehicle easily.
-          </p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Features Section -->
-  <section class="py-20 bg-gray-50">
-    <div class="container mx-auto px-6">
-      <div class="text-center mb-16">
-        <h3 class="text-4xl font-bold text-gray-800 mb-4">
-          Smart <span class="gradient-text">Features</span>
-        </h3>
-        <p class="text-gray-600 max-w-2xl mx-auto">
-          Experience the future of parking with our advanced IoT-powered features
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div class="glass-card rounded-2xl p-8 card-hover shadow-lg text-center">
-          <div class="w-20 h-20 mx-auto mb-6 bg-green-100 rounded-2xl flex items-center justify-center">
-            <svg class="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z">
-              </path>
-            </svg>
-          </div>
-          <h4 class="text-xl font-bold text-gray-800 mb-3">Real-Time Availability</h4>
-          <p class="text-gray-600">Live updates from IoT sensors show you exactly which spots are free.</p>
-        </div>
-
-        <div class="glass-card rounded-2xl p-8 card-hover shadow-lg text-center">
-          <div class="w-20 h-20 mx-auto mb-6 bg-indigo-100 rounded-2xl flex items-center justify-center">
-            <svg class="w-10 h-10 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z">
-              </path>
-            </svg>
-          </div>
-          <h4 class="text-xl font-bold text-gray-800 mb-3">QR Code Access</h4>
-          <p class="text-gray-600">Scan your unique QR code for seamless and contactless entry.</p>
-        </div>
-
-        <div class="glass-card rounded-2xl p-8 card-hover shadow-lg text-center">
-          <div class="w-20 h-20 mx-auto mb-6 bg-purple-100 rounded-2xl flex items-center justify-center">
-            <svg class="w-10 h-10 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-            </svg>
-          </div>
-          <h4 class="text-xl font-bold text-gray-800 mb-3">Flexible Booking</h4>
-          <p class="text-gray-600">Book by hour or for extended periods based on your needs.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Call to Action Section -->
-  <section class="py-20 gradient-bg relative overflow-hidden">
-    <div class="absolute inset-0">
-      <div class="absolute top-0 left-0 w-72 h-72 bg-white/10 rounded-full blur-3xl"></div>
-      <div class="absolute bottom-0 right-0 w-96 h-96 bg-white/10 rounded-full blur-3xl"></div>
-    </div>
-    <div class="container mx-auto px-6 text-center relative z-10">
-      <h3 class="text-4xl font-bold text-white mb-4">Ready to Park?</h3>
-      <p class="text-white/80 text-lg mb-8 max-w-2xl mx-auto">
-        Find a parking spot near you and book with ease! Join thousands of happy drivers.
-      </p>
-      <button onclick="scrollToParking()"
-        class="bg-white text-indigo-600 px-10 py-4 rounded-full font-bold text-lg hover:bg-gray-100 transform hover:scale-105 transition-all shadow-xl">
-        Find Parking Near Me
-      </button>
-    </div>
-  </section>
-
-  <!-- Footer -->
-  <footer class="bg-gray-900 text-gray-300 py-12">
-    <div class="container mx-auto px-6">
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-        <div>
-          <div class="flex items-center space-x-3 mb-4">
-            <img src="/static/Images/Icon.png" alt="Parkyspot" class="h-10 w-10">
-            <span class="text-2xl font-bold text-white">Parkyspot</span>
-          </div>
-          <p class="text-gray-400">Smart parking solutions for modern cities. Find, book, and park with ease.</p>
-        </div>
-        <div>
-          <h5 class="text-white font-semibold mb-4">Quick Links</h5>
-          <ul class="space-y-2">
-            <li><a href="/" class="hover:text-white transition-colors">Home</a></li>
-            <li><a href="#parking-spots" class="hover:text-white transition-colors">Find Parking</a></li>
-            <li><a href="#" class="hover:text-white transition-colors">About Us</a></li>
-          </ul>
-        </div>
-        <div>
-          <h5 class="text-white font-semibold mb-4">Support</h5>
-          <ul class="space-y-2">
-            <li><a href="#" class="hover:text-white transition-colors">Help Center</a></li>
-            <li><a href="#" class="hover:text-white transition-colors">Contact Us</a></li>
-            <li><a href="#" class="hover:text-white transition-colors">Privacy Policy</a></li>
-          </ul>
-        </div>
-        <div>
-          <h5 class="text-white font-semibold mb-4">Contact</h5>
-          <ul class="space-y-2 text-gray-400">
-            <li>support@parkyspot.com</li>
-            <li>+91 1234567890</li>
-            <li>Gwalior, India</li>
-          </ul>
-        </div>
-      </div>
-      <div class="border-t border-gray-800 pt-8 text-center">
-        <p>&copy; 2024 Parkyspot. All Rights Reserved.</p>
-      </div>
-    </div>
-  </footer>
+  {% include '_footer.html' %}
 
   <script>
-    function scrollToParking() {
-      document.getElementById("parking-spots").scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }
-
-    // Initialize map
-    const map = L.map("map").setView([26.2183, 78.1828], 13);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    const map = L.map('map', { scrollWheelZoom: false }).setView([26.2183, 78.1828], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap contributors'
     }).addTo(map);
 
-    let markers = [];
+    const search = document.getElementById('locationSearch');
+    const pins = L.layerGroup().addTo(map);
+    const readAreas = () => JSON.parse(document.getElementById('areaData').textContent);
+    let areas = readAreas();
 
-    // Add initial markers for all parking areas
-    {% for area in parking_areas %}
-    const marker{{ area.id }} = L.marker([{{ area.latitude }}, {{ area.longitude }}], {
-      icon: L.divIcon({
-        className: 'parking-marker',
-        html: `<div class="marker-pin {{ 'bg-green-500' if area.available_spots > 0 else 'bg-red-500' }}"></div>`,
-      }),
-    }).bindPopup(`
-      <div class="p-2">
-        <b>{{ area.name }}</b><br>
-        Rate: ₹{{ area.hourly_rate }}/hr<br>
-        Status: {{ 'Available' if area.available_spots > 0 else 'Full' }}<br>
-        Spots: {{ area.available_spots }}/{{ area.total_spots }}
-      </div>
-    `).addTo(map);
-    markers.push(marker{{ area.id }});
-    {% endfor %}
-
-    // Search functionality
-    document.getElementById("searchForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const query = document.getElementById("locationSearch").value.trim();
-
-      if (!query) {
-        // If empty, show all parking areas
-        location.reload();
-        return;
+    function popup(area) {
+      const box = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = area.name;
+      box.append(name, document.createElement('br'), area.available_spots ? `${area.available_spots} of ${area.total_spots} free` : 'Full');
+      if (area.available_spots) {
+        const link = document.createElement('a');
+        link.href = `/slotbooking/${area.id}`;
+        link.className = 'btn btn-main mt-3 w-full';
+        link.textContent = 'Book a slot';
+        box.append(link);
       }
+      return box;
+    }
 
-      try {
-        // Search parking areas by name
-        const response = await fetch(`/api/search-parking-areas?q=${encodeURIComponent(query)}`);
-        const parkingSpots = await response.json();
+    // Filters the list and the map together
+    function show({ fit }) {
+      const term = search.value.trim().toLowerCase();
+      const found = areas.filter(area => area.name.toLowerCase().includes(term));
 
-        // Update parking spots list
-        const spotsList = document.getElementById("parkingSpotsList");
+      document.querySelectorAll('#areaList > [data-name]').forEach(row => { row.hidden = !row.dataset.name.includes(term); });
+      document.getElementById('searchStatus').textContent = !term ? ''
+        : found.length ? `${found.length} of ${areas.length} parking areas` : 'No parking area has that name. Clear the search to see them all.';
 
-        if (parkingSpots.length === 0) {
-          spotsList.innerHTML = `
-            <div class="glass-card rounded-xl p-8 text-center">
-              <svg class="w-16 h-16 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              </svg>
-              <h4 class="text-xl font-semibold text-gray-700 mb-2">No parking areas found</h4>
-              <p class="text-gray-500">Try a different search term</p>
-            </div>
-          `;
-        } else {
-          spotsList.innerHTML = `
-            <h4 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
-              <span class="w-3 h-3 bg-green-500 rounded-full mr-3 animate-pulse"></span>
-              Search Results (${parkingSpots.length})
-            </h4>
-            ${parkingSpots.map(spot => `
-              <div class="glass-card rounded-xl p-6 card-hover shadow-lg">
-                <div class="flex justify-between items-start">
-                  <div class="flex-1">
-                    <h4 class="text-xl font-bold text-gray-800 mb-2">${spot.name}</h4>
-                    <div class="flex items-center text-gray-600 mb-3">
-                      <svg class="w-5 h-5 mr-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                      </svg>
-                      <span class="font-medium">₹${spot.rate}/hr</span>
-                    </div>
-                    <div class="flex items-center gap-4">
-                      <span class="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium
-                            ${spot.available ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
-                        <span class="w-2 h-2 rounded-full mr-2 ${spot.available ? 'bg-green-500' : 'bg-red-500'}"></span>
-                        ${spot.available ? 'Available' : 'Full'}
-                      </span>
-                      <span class="text-sm text-gray-500">
-                        <span class="font-semibold text-gray-700">${spot.available_count}</span>/${spot.total_spots} spots
-                      </span>
-                    </div>
-                  </div>
-                  ${spot.available ? `
-                    <a href="/slotbooking/${spot.id}"
-                      class="btn-primary text-white px-6 py-3 rounded-xl font-semibold flex items-center space-x-2 ml-4">
-                      <span>Book Now</span>
-                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-                      </svg>
-                    </a>
-                  ` : `
-                    <button disabled class="bg-gray-300 text-gray-500 px-6 py-3 rounded-xl font-semibold cursor-not-allowed ml-4">
-                      Full
-                    </button>
-                  `}
-                </div>
-              </div>
-            `).join('')}
-          `;
-        }
+      pins.clearLayers();
+      found.forEach(area => L.marker([area.latitude, area.longitude], {
+        title: area.name,
+        alt: `${area.name}, ${area.available_spots} free`,
+        icon: L.divIcon({
+          className: '',
+          iconSize: [34, 34],
+          html: `<span class="pin ${area.available_spots ? '' : 'full'}">${area.available_spots}</span>`,
+        }),
+      }).bindPopup(popup(area)).addTo(pins));
 
-        // Clear existing markers and add new ones
-        markers.forEach(marker => map.removeLayer(marker));
-        markers = [];
-
-        // Center map on first result if available
-        if (parkingSpots.length > 0) {
-          map.setView([parkingSpots[0].lat, parkingSpots[0].lon], 14);
-
-          // Add markers for search results
-          parkingSpots.forEach(spot => {
-            const parkingMarker = L.marker([spot.lat, spot.lon], {
-              icon: L.divIcon({
-                className: 'parking-marker',
-                html: `<div class="marker-pin ${spot.available ? 'bg-green-500' : 'bg-red-500'}"></div>`,
-              }),
-            }).bindPopup(`
-              <div class="p-2">
-                <b>${spot.name}</b><br>
-                Rate: ₹${spot.rate}/hr<br>
-                Status: ${spot.available ? 'Available' : 'Full'}<br>
-                Spots: ${spot.available_count}/${spot.total_spots}
-              </div>
-            `).addTo(map);
-            markers.push(parkingMarker);
-          });
-        }
-      } catch (error) {
-        console.error("Error:", error);
-        document.getElementById("parkingSpotsList").innerHTML = `
-          <div class="glass-card rounded-xl p-8 text-center">
-            <svg class="w-16 h-16 mx-auto text-red-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-            </svg>
-            <h4 class="text-xl font-semibold text-red-600 mb-2">Error searching</h4>
-            <p class="text-gray-500">Please try again later</p>
-          </div>
-        `;
+      if (fit && found.length) {
+        map.fitBounds(found.map(area => [area.latitude, area.longitude]), { padding: [60, 60], maxZoom: 15, animate: false });
       }
-    });
+    }
 
-    // Socket.IO connection for real-time updates
-    const socket = io();
+    search.addEventListener('input', () => show({ fit: true }));
+    document.getElementById('searchForm').addEventListener('submit', event => event.preventDefault());
+    show({ fit: true });
 
-    socket.on('connect', function () {
-      console.log('Connected to server for real-time updates');
-    });
+    // When a sensor reports, take the fresh list from this same page.
+    // At most once every 5 seconds, and only touching the page if something changed.
+    async function refresh() {
+      const response = await fetch(location.pathname);
+      if (!response.ok) return;
+      const fresh = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const data = fresh.getElementById('areaData');
+      if (!data || data.textContent === document.getElementById('areaData').textContent) return;
+      document.getElementById('areaList').innerHTML = fresh.getElementById('areaList').innerHTML;
+      document.getElementById('areaData').textContent = data.textContent;
+      areas = readAreas();
+      show({ fit: false });
+    }
 
-    socket.on('sensor_update', function (data) {
-      console.log('Sensor update received:', data);
-      // Reload page to get updated data
-      // In production, would update UI dynamically
+    let refreshTimer;
+    io().on('sensor_update', () => {
+      refreshTimer ??= setTimeout(() => {
+        refreshTimer = null;
+        refresh().catch(console.error);
+      }, 5000);
     });
   </script>
+
 </body>
 
 </html>

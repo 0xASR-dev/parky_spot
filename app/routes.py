@@ -4,6 +4,7 @@ from functools import wraps
 from app import app, db, socketio
 from app.models import SensorData, db, ParkingSpot, Booking, ParkingArea, User
 from datetime import datetime
+import os
 
 
 # ==================== AUTHENTICATION DECORATORS ====================
@@ -82,6 +83,25 @@ def home():
         })
 
     return render_template('home.html', parking_areas=areas_data)
+
+@app.route('/hardware')
+def hardware():
+    """How the ESP32 side of the project works."""
+    # Shown once a photo of the real build is saved at this path
+    photo = 'Images/hardware.jpg'
+    has_photo = os.path.exists(os.path.join(app.static_folder, photo))
+    return render_template('hardware.html', photo=photo if has_photo else None)
+
+
+@app.route('/terms')
+def terms():
+    return render_template('terms.html')
+
+
+@app.route('/privacy')
+def privacy():
+    return render_template('privacy.html')
+
 
 @app.route('/api/parking-areas')
 def get_parking_areas():
@@ -290,8 +310,9 @@ def update_sensor_data():
 
         db.session.commit()
 
-        # Emit real-time update to WebSocket clients
-        socketio.emit('sensor_update', sensor_status)
+        # Emit real-time update to WebSocket clients (no Socket.IO on Vercel)
+        if socketio:
+            socketio.emit('sensor_update', sensor_status)
 
         return jsonify({"message": "Data updated successfully", "sensors": len(sensor_status)}), 200
     except Exception as e:

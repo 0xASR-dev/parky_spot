@@ -1,32 +1,44 @@
 # ParkySpot: IoT-Based Smart Parking Dashboard
 
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.8+-green.svg)](https://python.org)
 [![Flask](https://img.shields.io/badge/flask-2.3+-orange.svg)](https://flask.palletsprojects.com)
 
-## 🚗 Overview
+## Overview
 
-ParkySpot is an **IoT-based smart parking management system** that provides real-time parking spot availability using ESP32 sensors. The system features a web dashboard for monitoring parking areas, booking slots, and receiving live sensor updates via WebSocket.
+ParkySpot is an IoT parking project I built during my graduation. An ESP32 board reads one sensor in each parking slot and reports to a Flask website over Wi-Fi. The website shows which slots are free and lets people book one by the hour.
+
+![Home page with the live slot list and map](docs/home.png)
+
+### The hardware side
+
+- Four digital sensors on GPIO 5, 19, 18 and 23, one for each slot. LOW means a car is present.
+- Firmware in Arduino C++: [`espcode/running.ino/running.ino`](espcode/running.ino/running.ino)
+- Every 5 seconds the board sends all four readings in one HTTP POST to `/update-sensor-data`.
+- The website explains the wiring, the data flow and the firmware on its `/hardware` page.
+
+![Hardware page with the wiring of the four sensors](docs/hardware.png)
+
+The screenshots use the sample data from `seed_data.py`.
 
 ### Key Features
 
-- **Real-time Sensor Monitoring** - ESP32 microcontrollers detect vehicle presence and push updates instantly
+- **Real-time Sensor Monitoring** - An ESP32 detects vehicle presence and reports every 5 seconds
 - **Interactive Map** - Leaflet.js-powered map showing parking locations with live availability
 - **Slot Booking System** - Reserve parking spots with QR code confirmation
 - **WebSocket Updates** - Flask-SocketIO enables real-time dashboard updates
 - **Admin Dashboard** - Manage parking areas and spots through web interface
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 | Component | Technology |
 |-----------|------------|
 | **Backend** | Python, Flask, Flask-SQLAlchemy, Flask-SocketIO |
 | **Database** | SQLite (dev) / PostgreSQL (production) |
 | **Frontend** | HTML, Tailwind CSS, JavaScript, Leaflet.js |
-| **IoT Hardware** | ESP32 with IR/Ultrasonic sensors |
+| **IoT Hardware** | ESP32 with digital-output sensors, such as IR modules |
 | **Real-time** | Socket.IO for WebSocket communication |
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 parky_spot/
@@ -43,17 +55,18 @@ parky_spot/
 │       ├── login.html        # User login
 │       ├── signup.html       # User registration
 │       ├── slotbooking.html  # Slot booking page
+│       ├── hardware.html     # How the ESP32 side works
 │       └── ...
 ├── espcode/
 │   └── running.ino/          # ESP32 Arduino code
 ├── instance/                 # SQLite database (auto-generated)
 ├── run.py                    # Application entry point
 ├── requirements.txt          # Python dependencies
-├── .env.example              # Environment variables template
+├── test_sensor_update.py     # Check for the sensor endpoint
 └── README.md
 ```
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 
@@ -78,15 +91,18 @@ source venv/bin/activate
 
 # Install dependencies
 pip install -r requirements.txt
+
+# Optional: live updates in the browser (not used on Vercel)
+pip install flask-socketio
 ```
 
 ### 2. Configure Environment
 
-```bash
-# Copy example environment file
-cp .env.example .env
+Optional for development. To change a setting, create a `.env` file in the project folder:
 
-# Edit .env with your settings (optional for development)
+```
+SECRET_KEY=your-secret-key
+DATABASE_URL=sqlite:///parkyspot.db
 ```
 
 ### 3. Run the Application
@@ -97,12 +113,19 @@ python run.py
 
 The application will be available at `http://localhost:5000`
 
-## 🔌 ESP32 Sensor Setup
+### 4. Add sample data (optional)
+
+```bash
+python seed_data.py        # Deletes existing data, then adds sample users, areas and spots
+python add_sensor_data.py  # Adds simulated sensor readings, no board needed
+```
+
+## ESP32 Sensor Setup
 
 ### Hardware Requirements
 
 - ESP32 development board
-- IR sensors or Ultrasonic sensors (one per parking spot)
+- One digital-output sensor per parking spot, LOW when a car is present, such as an IR module (the firmware does not drive ultrasonic sensors)
 - WiFi network
 
 ### Wiring
@@ -116,7 +139,7 @@ The application will be available at `http://localhost:5000`
 
 ### Firmware Configuration
 
-1. Open `espcode/running.ino/running.ino.ino` in Arduino IDE
+1. Open `espcode/running.ino/running.ino` in Arduino IDE
 2. Update WiFi credentials:
    ```cpp
    const char* ssid = "YOUR_WIFI_SSID";
@@ -134,7 +157,7 @@ The application will be available at `http://localhost:5000`
 ESP32 Sensors → HTTP POST → Flask /update-sensor-data → Database + SocketIO → Dashboard
 ```
 
-## 📡 API Endpoints
+## API Endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -147,10 +170,11 @@ ESP32 Sensors → HTTP POST → Flask /update-sensor-data → Database + SocketI
 | GET | `/api/parking-area/<id>` | Get parking area details |
 | GET | `/api/parking-spots/<area_id>` | Get spots for area |
 | POST | `/update-sensor-data` | Receive sensor data (ESP32) |
+| GET | `/hardware` | How the ESP32 side works |
 | GET | `/add-parking-area` | Add parking area form |
 | GET | `/add-parking-spot` | Add parking spot form |
 
-## 🌐 Deployment
+## Deployment
 
 ### Local Development
 
@@ -161,6 +185,7 @@ python run.py
 ### Production (Gunicorn + Eventlet)
 
 ```bash
+pip install gunicorn eventlet flask-socketio
 gunicorn --worker-class eventlet -w 1 --bind 0.0.0.0:5000 run:app
 ```
 
@@ -172,7 +197,7 @@ gunicorn --worker-class eventlet -w 1 --bind 0.0.0.0:5000 run:app
 | `DATABASE_URL` | Database connection string | `sqlite:///parkyspot.db` |
 | `FLASK_ENV` | Environment mode | `development` |
 
-## 🤝 Contributing
+## Contributing
 
 1. Fork the repository
 2. Create a feature branch: `git checkout -b feature/new-feature`
@@ -180,10 +205,10 @@ gunicorn --worker-class eventlet -w 1 --bind 0.0.0.0:5000 run:app
 4. Push to branch: `git push origin feature/new-feature`
 5. Open a Pull Request
 
-## 📄 License
+## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License.
 
-## 📧 Contact
+## Contact
 
 - **GitHub Issues**: [https://github.com/0xASR-dev/parky_spot/issues](https://github.com/0xASR-dev/parky_spot/issues)

@@ -1,335 +1,121 @@
+{% from '_macros.html' import inr, field, password with context %}
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Parkyspot - Book a Slot</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="shortcut icon" href="{{ url_for('static', filename='Images/Icon.png') }}" type="image/x-icon">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
-    rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          },
-        },
-      },
-    }
-  </script>
+  <title>Book a slot - Parkyspot</title>
+  {% include '_head.html' %}
   <style>
-    * {
-      font-family: 'Inter', sans-serif;
-    }
+    .pick { cursor: pointer; }
+    .pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
+    .pick:has(input:focus-visible) { outline: 3px solid #1a3a8f; outline-offset: 2px; z-index: 1; }
 
-    .gradient-bg {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    }
+    .slot { flex-direction: column; gap: 6px; width: 72px; height: 96px; font-size: 20px; transition: background-color 120ms ease; }
+    .slot small { font-size: 13px; font-weight: 600; }
+    .slot.is-booked { color: #ffcb1f; cursor: not-allowed; }
+    .slot.is-taken { cursor: not-allowed; }
+    .slot:has(:checked) { background: #2f5fdb; }
+    .slot:has(input:focus-visible) { outline-color: #ffcb1f; outline-offset: -5px; }
 
-    .gradient-text {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
+    .hour { position: relative; display: flex; align-items: center; justify-content: center; min-height: 48px; padding-top: 4px; border: 1px solid #868d99; border-radius: 6px; font-weight: 600; transition: background-color 120ms ease, color 120ms ease, transform 160ms var(--ease-out); }
+    .hour:active { transform: scale(0.97); }
+    .hour:has(:checked) { background: #1a3a8f; border-color: #1a3a8f; color: #fff; }
+    .hour:has(:disabled) { cursor: not-allowed; background: #eceef1; color: #565d69; text-decoration: line-through; }
 
-    .btn-primary {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      transition: all 0.3s ease;
+    @media (hover: hover) and (pointer: fine) {
+      .slot:not(.is-booked, .is-taken):hover:not(:has(:checked)) { background: #454b55; }
+      .hour:hover:not(:has(:checked), :has(:disabled)) { background: #eaeffa; }
     }
-
-    .btn-primary:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
-    }
-
-    .slot-btn {
-      transition: all 0.2s ease;
-    }
-
-    .slot-btn:not(:disabled):hover {
-      transform: scale(1.05);
-    }
-
-    .slot-btn.selected {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      transform: scale(1.05);
-      box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
-    }
-
-    .time-btn.selected {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
-    }
-
-    .card-shadow {
-      box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.1);
-    }
+    @media (prefers-reduced-motion: reduce) { .hour:active { transform: none; } }
   </style>
 </head>
 
-<body class="bg-gray-50 min-h-screen">
-  <!-- Header -->
-  <nav class="bg-white shadow-sm fixed w-full top-0 z-50">
-    <div class="container mx-auto px-6 py-4">
-      <div class="flex justify-between items-center">
-        <a href="{{ url_for('index') }}" class="flex items-center space-x-3">
-          <img src="{{ url_for('static', filename='Images/Icon.png') }}" alt="Parkyspot" class="h-10 w-10">
-          <span class="text-2xl font-bold gradient-text">Parkyspot</span>
-        </a>
-        <div class="flex items-center space-x-4">
-          <a href="{{ url_for('user_dashboard') }}"
-            class="text-gray-600 hover:text-indigo-600 font-medium transition-colors">Dashboard</a>
-          {% if current_user %}
-          <div class="flex items-center space-x-3">
-            <div
-              class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold">
-              {{ current_user.username[0].upper() }}
-            </div>
-            <a href="{{ url_for('logout') }}"
-              class="bg-red-50 text-red-600 px-4 py-2 rounded-xl font-medium hover:bg-red-100 transition-colors">
-              Logout
-            </a>
-          </div>
-          {% else %}
-          <a href="{{ url_for('login') }}" class="btn-primary text-white px-6 py-2.5 rounded-full font-medium">
-            Login
-          </a>
-          {% endif %}
-        </div>
-      </div>
-    </div>
-  </nav>
+<body class="min-h-screen flex flex-col">
+  {% set active = '' %}
+  {% include '_nav.html' %}
 
-  <!-- Main Content -->
-  <main class="container mx-auto px-6 pt-24 pb-12">
-    <!-- Flash Messages -->
-    {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-    <div class="mb-6 space-y-2">
-      {% for category, message in messages %}
-      <div
-        class="px-4 py-3 rounded-xl {{ 'bg-red-100 border border-red-200 text-red-700' if category == 'error' else 'bg-green-100 border border-green-200 text-green-700' if category == 'success' else 'bg-blue-100 border border-blue-200 text-blue-700' }}">
-        <div class="flex items-center">
-          {% if category == 'success' %}
-          <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-          </svg>
-          {% else %}
-          <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-          </svg>
-          {% endif %}
-          <span>{{ message }}</span>
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-    {% endif %}
-    {% endwith %}
+  <main id="main" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    {% include '_flash.html' %}
+    <a href="{{ url_for('index') }}" class="link inline-flex items-center min-h-[44px]">All parking areas</a>
+    <h1 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight break-words">{{ spot.name }}</h1>
+    <p class="mt-2 text-lg text-muted num">{{ inr(spot.rate_per_hour) }} an hour</p>
 
-    <!-- Back Button -->
-    <a href="{{ url_for('index') }}"
-      class="inline-flex items-center text-gray-600 hover:text-indigo-600 mb-6 transition-colors">
-      <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-      </svg>
-      Back to Parking Spots
-    </a>
-
-    <!-- Spot Details Card -->
-    <div class="bg-white rounded-2xl card-shadow p-8 mb-6">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ spot.name }}</h1>
-          <div class="flex items-center text-gray-600">
-            <svg class="w-5 h-5 mr-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
-              </path>
-            </svg>
-            <span class="text-xl font-semibold">₹{{ spot.rate_per_hour }}/hour</span>
-          </div>
-        </div>
-        <div class="mt-4 md:mt-0">
-          <div class="flex items-center gap-4">
-            <div class="flex items-center">
-              <span class="w-4 h-4 rounded-full bg-green-500 mr-2"></span>
-              <span class="text-sm text-gray-600">Available</span>
-            </div>
-            <div class="flex items-center">
-              <span class="w-4 h-4 rounded-full bg-red-500 mr-2"></span>
-              <span class="text-sm text-gray-600">Occupied</span>
-            </div>
-            <div class="flex items-center">
-              <span class="w-4 h-4 rounded-full bg-yellow-500 mr-2"></span>
-              <span class="text-sm text-gray-600">Reserved</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Booking Form -->
-    <form action="{{ url_for('book_slot') }}" method="POST" id="bookingForm">
+    <form action="{{ url_for('book_slot') }}" method="POST" id="bookingForm" class="mt-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-10 lg:gap-12 items-start">
       <input type="hidden" name="area_id" value="{{ spot.id }}">
-      <input type="hidden" name="selected_slot" id="selected_slot">
-      <input type="hidden" name="selected_time" id="selected_time">
 
-      <!-- Slot Selection -->
-      <div class="bg-white rounded-2xl card-shadow p-8 mb-6">
-        <h2 class="text-2xl font-bold text-gray-800 mb-6">Select a Parking Slot</h2>
-        <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4">
-          {% for slot in range(1, spot.total_spots + 1) %}
-          <button type="button" class="slot-btn p-4 rounded-xl text-center font-semibold transition-all
-              {% if slot in occupied_slots %}
-                bg-red-100 text-red-600 cursor-not-allowed
-              {% elif slot in reserved_slots %}
-                bg-yellow-100 text-yellow-600 cursor-not-allowed
-              {% else %}
-                bg-green-100 text-green-600 hover:bg-green-200
-              {% endif %}" {% if slot in occupied_slots or slot in reserved_slots %} disabled {% else %}
-            onclick="selectSlot({{ slot }}, this)" {% endif %}>
-            <div class="text-lg">{{ slot }}</div>
-            <div class="text-xs mt-1 opacity-75">
-              {% if slot in occupied_slots %}Occupied
-              {% elif slot in reserved_slots %}Reserved
-              {% else %}Open
-              {% endif %}
-            </div>
-          </button>
-          {% endfor %}
-        </div>
-        <p id="slot-status" class="mt-4 text-sm text-gray-500">Click on an available slot to select it.</p>
-      </div>
-
-      <!-- Time Selection -->
-      <div class="bg-white rounded-2xl card-shadow p-8 mb-6">
-        <h2 class="text-2xl font-bold text-gray-800 mb-6">Select Time Slot</h2>
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-          {% for time_slot in available_times %}
-          <button type="button" onclick="selectTime('{{ time_slot }}', this)" class="time-btn p-4 rounded-xl text-center font-medium transition-all
-              {% if time_slot in booked_times %}
-                bg-red-100 text-red-600 cursor-not-allowed
-              {% else %}
-                bg-gray-100 text-gray-700 hover:bg-indigo-100 hover:text-indigo-600
-              {% endif %}" {% if time_slot in booked_times %}disabled{% endif %}>
-            {{ time_slot }}
-          </button>
-          {% endfor %}
-        </div>
-        <p id="time-status" class="mt-4 text-sm text-gray-500">Click on an available time to select it.</p>
-      </div>
-
-      <!-- Booking Summary -->
-      <div class="bg-white rounded-2xl card-shadow p-8 mb-6">
-        <h2 class="text-2xl font-bold text-gray-800 mb-6">Booking Summary</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="space-y-4">
-            <div class="flex justify-between py-3 border-b border-gray-100">
-              <span class="text-gray-600">Parking Area</span>
-              <span class="font-semibold text-gray-800">{{ spot.name }}</span>
-            </div>
-            <div class="flex justify-between py-3 border-b border-gray-100">
-              <span class="text-gray-600">Selected Slot</span>
-              <span id="summary-slot" class="font-semibold text-gray-800">Not selected</span>
-            </div>
-            <div class="flex justify-between py-3 border-b border-gray-100">
-              <span class="text-gray-600">Time Slot</span>
-              <span id="summary-time" class="font-semibold text-gray-800">Not selected</span>
-            </div>
+      <div class="min-w-0 space-y-10">
+        <fieldset class="min-w-0">
+          <legend class="text-xl font-bold mb-4">Choose a slot</legend>
+          <div class="bays">
+            {% for slot in range(1, spot.total_spots + 1) %}
+            {% if slot in occupied_slots %}
+            <div class="bay slot is-taken"><span class="car" style="width: 34px; height: 62px"></span><span class="sr-only">Slot {{ slot }} occupied</span></div>
+            {% elif slot in reserved_slots %}
+            <div class="bay slot is-booked">{{ slot }}<small>Booked</small></div>
+            {% else %}
+            <label class="bay slot pick">
+              <input type="radio" name="selected_slot" value="{{ slot }}" required aria-label="Slot {{ slot }}">
+              {{ slot }}<small>Free</small>
+            </label>
+            {% endif %}
+            {% endfor %}
           </div>
-          <div class="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl p-6 text-white">
-            <div class="text-center">
-              <p class="text-white/80 mb-2">Estimated Total</p>
-              <p class="text-4xl font-bold">₹{{ spot.rate_per_hour }}</p>
-              <p class="text-white/80 mt-1">for 1 hour</p>
-            </div>
+        </fieldset>
+
+        <fieldset class="min-w-0">
+          <legend class="text-xl font-bold mb-4">Choose an hour today</legend>
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3 num">
+            {% for time_slot in available_times %}
+            <label class="hour pick">
+              <input type="radio" name="selected_time" value="{{ time_slot }}" required aria-label="{{ time_slot }}" {{ 'disabled' if time_slot in booked_times }}>
+              {{ time_slot|replace(' - ', '–') }}
+            </label>
+            {% endfor %}
           </div>
-        </div>
+        </fieldset>
       </div>
 
-      <!-- Submit Button -->
-      <button type="submit" id="submit_button" disabled
-        class="w-full btn-primary text-white py-5 rounded-2xl font-bold text-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none">
-        Confirm Booking
-      </button>
+      <div class="lg:sticky lg:top-24 rounded-md bg-wash p-5 sm:p-6">
+        <h2 class="text-xl font-bold">Your booking</h2>
+        <dl class="mt-4 space-y-3" aria-live="polite">
+          <div class="flex justify-between gap-4"><dt class="text-muted">Slot</dt><dd id="summary-slot" class="font-bold">Not chosen</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-muted">Time</dt><dd id="summary-time" class="font-bold">Not chosen</dd></div>
+          <div class="flex justify-between gap-4 pt-3 border-t border-line"><dt class="text-muted">Total for 1 hour</dt><dd class="font-bold">{{ inr(spot.rate_per_hour) }}</dd></div>
+        </dl>
+        <button type="submit" id="submit_button" class="btn btn-main w-full mt-6">Confirm booking</button>
+      </div>
     </form>
+
   </main>
 
-  <!-- Footer -->
-  <footer class="bg-gray-800 text-gray-300 py-8 mt-12">
-    <div class="container mx-auto px-6 text-center">
-      <p>&copy; 2024 Parkyspot. All rights reserved.</p>
-    </div>
-  </footer>
+  {% include '_footer.html' %}
 
   <script>
-    let selectedSlot = null;
-    let selectedTime = null;
-    let previousSlotBtn = null;
-    let previousTimeBtn = null;
+    const form = document.getElementById('bookingForm');
+    const submit = document.getElementById('submit_button');
 
-    function selectSlot(slotNumber, btn) {
-      selectedSlot = slotNumber;
-      document.getElementById('selected_slot').value = slotNumber;
-
-      // Update UI
-      if (previousSlotBtn) {
-        previousSlotBtn.classList.remove('selected');
-        previousSlotBtn.classList.add('bg-green-100', 'text-green-600');
-      }
-      btn.classList.add('selected');
-      btn.classList.remove('bg-green-100', 'text-green-600');
-      previousSlotBtn = btn;
-
-      // Update summary
-      document.getElementById('summary-slot').textContent = `Slot ${slotNumber}`;
-      document.getElementById('slot-status').innerHTML = `<span class="text-green-600 font-medium">✓ Slot ${slotNumber} selected</span>`;
-
-      updateSubmitButton();
+    function summarise() {
+      const chosen = new FormData(form);
+      document.getElementById('summary-slot').textContent = chosen.get('selected_slot') || 'Not chosen';
+      document.getElementById('summary-time').textContent = chosen.get('selected_time')?.replace(' - ', '–') || 'Not chosen';
     }
+    form.addEventListener('change', summarise);
 
-    function selectTime(timeSlot, btn) {
-      if (btn.disabled) return;
-
-      selectedTime = timeSlot;
-      document.getElementById('selected_time').value = timeSlot;
-
-      // Update UI
-      if (previousTimeBtn) {
-        previousTimeBtn.classList.remove('selected');
-        previousTimeBtn.classList.add('bg-gray-100', 'text-gray-700');
-      }
-      btn.classList.add('selected');
-      btn.classList.remove('bg-gray-100', 'text-gray-700');
-      previousTimeBtn = btn;
-
-      // Update summary
-      document.getElementById('summary-time').textContent = timeSlot;
-      document.getElementById('time-status').innerHTML = `<span class="text-green-600 font-medium">✓ ${timeSlot} selected</span>`;
-
-      updateSubmitButton();
-    }
-
-    function updateSubmitButton() {
-      const submitButton = document.getElementById('submit_button');
-      if (selectedSlot && selectedTime) {
-        submitButton.disabled = false;
-        submitButton.textContent = `Confirm Booking - Slot ${selectedSlot} at ${selectedTime}`;
-      } else {
-        submitButton.disabled = true;
-        submitButton.textContent = 'Confirm Booking';
-      }
-    }
+    // One booking per press: the server creates a new booking for every POST
+    form.addEventListener('submit', () => {
+      submit.disabled = true;
+      submit.textContent = 'Booking your slot';
+    });
+    // Restore the button when the browser returns here from its back/forward cache
+    window.addEventListener('pageshow', () => {
+      submit.disabled = false;
+      submit.textContent = 'Confirm booking';
+      summarise();
+    });
   </script>
+
 </body>
 
 </html>
