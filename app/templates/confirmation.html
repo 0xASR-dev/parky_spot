@@ -1,225 +1,59 @@
+{% from '_macros.html' import inr, field, password with context %}
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Booking Confirmed - Parkyspot</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="shortcut icon" href="{{ url_for('static', filename='Images/Icon.png') }}" type="image/x-icon">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
-    rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          },
-        },
-      },
-    }
-  </script>
-  <style>
-    * {
-      font-family: 'Inter', sans-serif;
-    }
-
-    .gradient-bg {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    }
-
-    .gradient-text {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      transition: all 0.3s ease;
-    }
-
-    .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
-    }
-
-    .success-animation {
-      animation: checkmark 0.5s ease-in-out;
-    }
-
-    @keyframes checkmark {
-      0% {
-        transform: scale(0);
-        opacity: 0;
-      }
-
-      50% {
-        transform: scale(1.2);
-      }
-
-      100% {
-        transform: scale(1);
-        opacity: 1;
-      }
-    }
-
-    .fade-in {
-      animation: fadeIn 0.8s ease-in-out;
-    }
-
-    @keyframes fadeIn {
-      from {
-        opacity: 0;
-        transform: translateY(20px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-  </style>
+  <title>Booking confirmed - Parkyspot</title>
+  {% include '_head.html' %}
 </head>
 
-<body class="bg-gray-50 min-h-screen">
-  <!-- Header -->
-  <nav class="bg-white shadow-sm">
-    <div class="container mx-auto px-6 py-4 flex justify-between items-center">
-      <a href="{{ url_for('index') }}" class="flex items-center space-x-3">
-        <img src="{{ url_for('static', filename='Images/Icon.png') }}" alt="Parkyspot" class="h-10 w-10">
-        <span class="text-2xl font-bold gradient-text">Parkyspot</span>
-      </a>
-      <div class="flex items-center space-x-4">
-        <a href="{{ url_for('user_dashboard') }}"
-          class="text-gray-600 hover:text-indigo-600 font-medium transition-colors">Dashboard</a>
-        <a href="{{ url_for('logout') }}"
-          class="bg-red-50 text-red-600 px-4 py-2 rounded-xl font-medium hover:bg-red-100 transition-colors">
-          Logout
-        </a>
+<body class="min-h-screen flex flex-col">
+  {% set active = '' %}
+  {% include '_nav.html' %}
+
+  <main id="main" class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    {# This page is the success message, so only errors are repeated here. #}
+    {% for message in get_flashed_messages(category_filter=['error']) %}
+    <p class="mb-6 px-4 py-3 rounded-md font-semibold bg-[#fbeceb] text-[#7d1a15]" role="alert">{{ message }}</p>
+    {% endfor %}
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Slot {{ booking.spot.spot_identifier if booking.spot else 'N/A' }} is booked</h1>
+    <p class="mt-2 text-lg text-muted">Show this QR code at the parking entrance.</p>
+
+    <div class="mt-8 border border-line rounded-md overflow-hidden grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)]">
+      <div class="p-6 bg-sign flex items-center justify-center">
+        {% if booking.qr_code %}
+        <img src="{{ booking.qr_code }}" alt="Entry QR code for booking {{ booking.transaction_id }}" width="224" height="224" class="w-56 h-56 bg-white rounded">
+        {% else %}
+        <p class="w-56 text-white font-semibold">No QR code for this booking. Give the verification code at the entrance.</p>
+        {% endif %}
       </div>
+      <dl class="p-6 space-y-3">
+        {% for label, value in [
+          ('Parking area', booking.spot.area.name if booking.spot and booking.spot.area else 'N/A'),
+          ('Date', booking.start_time.strftime('%d %b %Y')),
+          ('Time', booking.start_time.strftime('%H:%M') ~ '–' ~ booking.end_time.strftime('%H:%M')),
+          ('Verification code', booking.verification_code),
+          ('Booking ID', booking.transaction_id),
+          ('Total', inr(booking.amount)),
+        ] %}
+        <div class="flex justify-between gap-4">
+          <dt class="text-muted">{{ label }}</dt>
+          <dd class="font-bold text-right break-words min-w-0">{{ value }}</dd>
+        </div>
+        {% endfor %}
+      </dl>
     </div>
-  </nav>
 
-  <!-- Main Content -->
-  <main class="container mx-auto px-6 py-12">
-    <div class="max-w-2xl mx-auto">
-      <!-- Success Card -->
-      <div class="bg-white rounded-3xl shadow-xl p-8 text-center fade-in">
-        <!-- Success Icon -->
-        <div
-          class="success-animation w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full flex items-center justify-center shadow-lg">
-          <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
-          </svg>
-        </div>
-
-        <h1 class="text-3xl font-bold text-gray-800 mb-2">Booking Confirmed!</h1>
-        <p class="text-gray-600 mb-8">Your parking spot has been reserved successfully.</p>
-
-        <!-- Booking Details -->
-        <div class="bg-gray-50 rounded-2xl p-6 mb-8 text-left">
-          <h2 class="text-lg font-semibold text-gray-800 mb-4">Booking Details</h2>
-          <div class="space-y-4">
-            <div class="flex justify-between py-3 border-b border-gray-200">
-              <span class="text-gray-600">Booking ID</span>
-              <span class="font-semibold text-gray-800">{{ booking.transaction_id }}</span>
-            </div>
-            <div class="flex justify-between py-3 border-b border-gray-200">
-              <span class="text-gray-600">Parking Area</span>
-              <span class="font-semibold text-gray-800">{{ booking.spot.area.name if booking.spot and booking.spot.area
-                else 'N/A' }}</span>
-            </div>
-            <div class="flex justify-between py-3 border-b border-gray-200">
-              <span class="text-gray-600">Slot Number</span>
-              <span class="font-semibold text-gray-800">{{ booking.spot.spot_identifier if booking.spot else 'N/A'
-                }}</span>
-            </div>
-            <div class="flex justify-between py-3 border-b border-gray-200">
-              <span class="text-gray-600">Date & Time</span>
-              <span class="font-semibold text-gray-800">{{ booking.start_time.strftime('%d %b %Y, %I:%M %p') if
-                booking.start_time else 'N/A' }}</span>
-            </div>
-            <div class="flex justify-between py-3 border-b border-gray-200">
-              <span class="text-gray-600">Duration</span>
-              <span class="font-semibold text-gray-800">1 Hour</span>
-            </div>
-            <div class="flex justify-between py-3">
-              <span class="text-gray-600">Total Amount</span>
-              <span class="text-2xl font-bold gradient-text">₹{{ booking.amount }}</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- QR Code -->
-        <div class="mb-8">
-          <h3 class="text-lg font-semibold text-gray-800 mb-4">Your Entry QR Code</h3>
-          <div class="bg-white border-2 border-gray-200 rounded-2xl p-6 inline-block">
-            {% if booking.qr_code %}
-            <img src="{{ booking.qr_code }}" alt="QR Code" class="w-48 h-48 mx-auto">
-            {% else %}
-            <div class="w-48 h-48 bg-gray-100 rounded-xl flex items-center justify-center">
-              <svg class="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z">
-                </path>
-              </svg>
-            </div>
-            {% endif %}
-          </div>
-          <p class="text-sm text-gray-500 mt-4">Scan this QR code at the parking entrance for quick check-in</p>
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="flex flex-col sm:flex-row gap-4 justify-center">
-          <a href="{{ url_for('user_dashboard') }}" class="btn-primary text-white px-8 py-3 rounded-xl font-semibold">
-            View My Bookings
-          </a>
-          <a href="{{ url_for('index') }}"
-            class="bg-gray-100 text-gray-700 px-8 py-3 rounded-xl font-semibold hover:bg-gray-200 transition-colors">
-            Back to Home
-          </a>
-        </div>
-      </div>
-
-      <!-- Tips Section -->
-      <div class="mt-8 bg-indigo-50 rounded-2xl p-6 fade-in" style="animation-delay: 0.3s;">
-        <h3 class="font-semibold text-indigo-800 mb-3">Helpful Tips</h3>
-        <ul class="text-sm text-indigo-700 space-y-2">
-          <li class="flex items-start">
-            <svg class="w-5 h-5 mr-2 text-indigo-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-            </svg>
-            Arrive 5 minutes before your booking time
-          </li>
-          <li class="flex items-start">
-            <svg class="w-5 h-5 mr-2 text-indigo-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-            </svg>
-            Keep your QR code ready for quick entry
-          </li>
-          <li class="flex items-start">
-            <svg class="w-5 h-5 mr-2 text-indigo-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-            </svg>
-            Your spot is reserved for the duration of your booking
-          </li>
-        </ul>
-      </div>
+    <div class="mt-8 flex flex-col sm:flex-row gap-3">
+      <a href="{{ url_for('user_dashboard') }}" class="btn btn-main">See my bookings</a>
+      <a href="{{ url_for('index') }}" class="btn btn-plain">Find more parking</a>
     </div>
+
   </main>
 
-  <!-- Footer -->
-  <footer class="bg-gray-800 text-gray-300 py-8 mt-12">
-    <div class="container mx-auto px-6 text-center">
-      <p>&copy; 2024 Parkyspot. All rights reserved.</p>
-    </div>
-  </footer>
+  {% include '_footer.html' %}
 </body>
 
 </html>

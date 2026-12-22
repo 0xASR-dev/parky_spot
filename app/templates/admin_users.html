@@ -1,0 +1,49 @@
+{% from '_macros.html' import inr, field, password with context %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Users - Parkyspot</title>
+  {% include '_head.html' %}
+</head>
+
+<body class="min-h-screen flex flex-col">
+  {% set active = 'Users' %}
+  {% include '_nav.html' %}
+
+  <main id="main" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    {% include '_flash.html' %}
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Users</h1>
+    <div class="mt-6 overflow-x-auto relative">
+      <table class="table">
+        <thead><tr><th scope="col">Username</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          {% for user in users %}
+          <tr>
+            <td class="font-bold">{{ user.username }}</td>
+            <td class="email">{{ user.email }}</td>
+            <td>{{ user.role|capitalize }}</td>
+            <td class="act">
+              {% if current_user and user.id == current_user.id %}
+              <span class="text-muted">Your account</span>
+              {% else %}
+              <form action="{{ url_for('delete_user', user_id=user.id) }}" method="POST"
+                onsubmit='return confirm({{ ("Delete user " ~ user.username ~ "? This cannot be undone.")|tojson }});'>
+                <button type="submit" class="btn btn-danger" aria-label="Delete user {{ user.username }}">Delete</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  </main>
+
+  {% include '_footer.html' %}
+</body>
+
+</html>

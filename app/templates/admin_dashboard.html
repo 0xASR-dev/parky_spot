@@ -1,582 +1,136 @@
+{% from '_macros.html' import inr, field, password with context %}
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard - Parkyspot</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="shortcut icon" href="{{ url_for('static', filename='Images/Icon.png') }}" type="image/x-icon">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
-        rel="stylesheet">
-    <script src="https://cdn.socket.io/4.6.0/socket.io.min.js"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                },
-            },
-        }
-    </script>
-    <style>
-        * {
-            font-family: 'Inter', sans-serif;
-        }
-
-        .gradient-text {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            transition: all 0.3s ease;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
-        }
-
-        .stat-card {
-            transition: all 0.3s ease;
-        }
-
-        .stat-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.15);
-        }
-
-        .table-row {
-            transition: all 0.2s ease;
-        }
-
-        .table-row:hover {
-            background-color: #f8fafc;
-        }
-
-        .live-dot {
-            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-        }
-
-        @keyframes pulse {
-
-            0%,
-            100% {
-                opacity: 1;
-            }
-
-            50% {
-                opacity: 0.5;
-            }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Parkyspot</title>
+  {% include '_head.html' %}
+  <script src="https://cdn.socket.io/4.6.0/socket.io.min.js"></script>
 </head>
 
-<body class="bg-gray-50">
-    <!-- Navbar -->
-    <header class="bg-white shadow-sm fixed w-full z-50">
-        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
-            <div class="flex items-center space-x-3">
-                <img src="{{ url_for('static', filename='Images/Icon.png') }}" alt="Parkyspot" class="h-10 w-10">
-                <div>
-                    <span class="text-2xl font-bold gradient-text">Parkyspot</span>
-                    <span
-                        class="ml-2 px-2 py-0.5 bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-full">ADMIN</span>
-                </div>
-            </div>
-            <nav class="flex items-center space-x-4">
-                <a href="{{ url_for('index') }}"
-                    class="text-gray-600 hover:text-indigo-600 font-medium transition-colors">Home</a>
-                <a href="{{ url_for('admin_dashboard') }}" class="text-indigo-600 font-semibold">Dashboard</a>
-                <a href="{{ url_for('add_parking_area') }}"
-                    class="text-gray-600 hover:text-indigo-600 font-medium transition-colors">Add Area</a>
-                <a href="{{ url_for('add_parking_spot') }}"
-                    class="text-gray-600 hover:text-indigo-600 font-medium transition-colors">Add Spot</a>
-                <a href="{{ url_for('logout') }}"
-                    class="bg-red-50 text-red-600 px-4 py-2 rounded-xl font-medium hover:bg-red-100 transition-colors">
-                    Logout
-                </a>
-            </nav>
-        </div>
-    </header>
+<body class="min-h-screen flex flex-col">
+  {% set active = 'Admin' %}
+  {% include '_nav.html' %}
 
-    <!-- Flash Messages -->
-    <div class="container mx-auto px-6 pt-24">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-        {% for category, message in messages %}
-        <div class="mb-4 px-4 py-3 rounded-xl {{ 'bg-red-100 border border-red-200 text-red-700' if category == 'error' else 'bg-green-100 border border-green-200 text-green-700' if category == 'success' else 'bg-blue-100 border border-blue-200 text-blue-700' }}"
-            role="alert">
-            <div class="flex items-center">
-                {% if category == 'success' %}
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-                {% else %}
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-                {% endif %}
-                <span>{{ message }}</span>
-            </div>
-        </div>
-        {% endfor %}
-        {% endif %}
-        {% endwith %}
-    </div>
+  <main id="main" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    {% include '_flash.html' %}
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Admin</h1>
+    <p class="mt-2 text-lg text-muted num">{% for count, name in [(total_areas, 'parking area'), (total_spots, 'spot'), (total_bookings, 'booking'), (total_users, 'user')] %}{{ count }} {{ name }}{{ 's' if count != 1 }}{{ ', ' if not loop.last }}{% endfor %}</p>
 
-    <!-- Main Content -->
-    <main class="container mx-auto px-6 py-8">
-        <div class="mb-8">
-            <h1 class="text-3xl font-bold text-gray-800">Admin Dashboard</h1>
-            <p class="text-gray-600 mt-1">Manage parking areas, spots, and monitor real-time sensor data.</p>
-        </div>
+    <section class="mt-10">
+      <div class="flex items-center justify-between gap-4">
+        <h2 class="text-xl font-bold">Parking areas</h2>
+        <a href="{{ url_for('add_parking_area') }}" class="btn btn-main">Add area</a>
+      </div>
+      <div class="mt-2 overflow-x-auto relative">
+        <table class="table">
+          <thead><tr><th scope="col">Name</th><th scope="col">Spots</th><th scope="col">Rate an hour</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            {% for area in parking_areas %}
+            <tr>
+              <td class="font-bold">{{ area.name }}</td>
+              <td>{{ area.total_spots }}</td>
+              <td>{{ inr(area.hourly_rate) }}</td>
+              <td class="act">
+                <form action="{{ url_for('delete_parking_area', area_id=area.id) }}" method="POST"
+                  onsubmit='return confirm({{ ("Delete " ~ area.name ~ " and all its parking spots? This cannot be undone.")|tojson }});'>
+                  <button type="submit" class="btn btn-danger" aria-label="Delete {{ area.name }}">Delete</button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-muted">No parking areas yet. Add one to start taking bookings.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-        <!-- Statistics Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <div class="stat-card bg-white rounded-2xl p-6 shadow-sm">
-                <div class="flex items-center">
-                    <div
-                        class="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg">
-                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
-                            </path>
-                        </svg>
-                    </div>
-                    <div class="ml-4">
-                        <p class="text-sm text-gray-500">Total Users</p>
-                        <p class="text-3xl font-bold text-gray-800">{{ total_users }}</p>
-                    </div>
-                </div>
-            </div>
+    <section class="mt-12">
+      <div class="flex items-center justify-between gap-4">
+        <h2 class="text-xl font-bold">Parking spots</h2>
+        <a href="{{ url_for('add_parking_spot') }}" class="btn btn-main">Add spot</a>
+      </div>
+      <div class="mt-2 overflow-x-auto relative">
+        <table class="table">
+          <thead><tr><th scope="col">Spot</th><th scope="col">Parking area</th><th scope="col">Sensor</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            {% for spot in parking_spots %}
+            <tr>
+              <td class="font-bold">{{ spot.spot_identifier }}</td>
+              <td>{{ spot.area.name if spot.area else 'N/A' }}</td>
+              <td>{{ spot.sensor_id }}</td>
+              <td class="font-semibold {{ 'text-taken' if spot.is_occupied else 'text-free' }}">{{ 'Occupied' if spot.is_occupied else 'Available' }}</td>
+              <td class="act">
+                <form action="{{ url_for('delete_parking_spot', spot_id=spot.id) }}" method="POST"
+                  onsubmit='return confirm({{ ("Delete spot " ~ spot.spot_identifier ~ "? This cannot be undone.")|tojson }});'>
+                  <button type="submit" class="btn btn-danger" aria-label="Delete spot {{ spot.spot_identifier }}">Delete</button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-muted">No parking spots yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-            <div class="stat-card bg-white rounded-2xl p-6 shadow-sm">
-                <div class="flex items-center">
-                    <div
-                        class="w-14 h-14 rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center shadow-lg">
-                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z">
-                            </path>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                        </svg>
-                    </div>
-                    <div class="ml-4">
-                        <p class="text-sm text-gray-500">Parking Areas</p>
-                        <p class="text-3xl font-bold text-gray-800">{{ total_areas }}</p>
-                    </div>
-                </div>
-            </div>
+    <section class="mt-12">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 class="text-xl font-bold">Last 10 sensor readings</h2>
+        <p id="live-status" role="status" class="font-semibold text-muted">Connecting</p>
+      </div>
+      <div class="mt-2 overflow-x-auto relative">
+        <table class="table">
+          <thead><tr><th scope="col">Sensor</th><th scope="col">Status</th><th scope="col">Time</th></tr></thead>
+          <tbody id="sensor-data-body">
+            {% for sensor in recent_sensors %}
+            <tr>
+              <td class="font-bold">{{ sensor.sensor_id }}</td>
+              <td class="font-semibold {{ 'text-free' if sensor.status == 'Available' else 'text-taken' }}">{{ sensor.status }}</td>
+              <td>{{ sensor.timestamp.strftime('%Y-%m-%d %H:%M:%S') }} UTC</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-muted">No readings yet. They appear here once an ESP32 starts reporting.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-            <div class="stat-card bg-white rounded-2xl p-6 shadow-sm">
-                <div class="flex items-center">
-                    <div
-                        class="w-14 h-14 rounded-xl bg-gradient-to-br from-yellow-500 to-orange-600 flex items-center justify-center shadow-lg">
-                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10">
-                            </path>
-                        </svg>
-                    </div>
-                    <div class="ml-4">
-                        <p class="text-sm text-gray-500">Parking Spots</p>
-                        <p class="text-3xl font-bold text-gray-800">{{ total_spots }}</p>
-                    </div>
-                </div>
-            </div>
+  </main>
 
-            <div class="stat-card bg-white rounded-2xl p-6 shadow-sm">
-                <div class="flex items-center">
-                    <div
-                        class="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center shadow-lg">
-                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2">
-                            </path>
-                        </svg>
-                    </div>
-                    <div class="ml-4">
-                        <p class="text-sm text-gray-500">Total Bookings</p>
-                        <p class="text-3xl font-bold text-gray-800">{{ total_bookings }}</p>
-                    </div>
-                </div>
-            </div>
-        </div>
+  {% include '_footer.html' %}
 
-        <!-- Parking Areas & Users Section -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-            <!-- Parking Areas -->
-            <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
-                <div class="p-6 border-b border-gray-100 flex justify-between items-center">
-                    <h2 class="text-xl font-bold text-gray-800">Parking Areas</h2>
-                    <a href="{{ url_for('add_parking_area') }}"
-                        class="btn-primary text-white px-4 py-2 rounded-xl text-sm font-medium flex items-center">
-                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4">
-                            </path>
-                        </svg>
-                        Add Area
-                    </a>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Name</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Spots</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Rate/hr</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            {% for area in parking_areas %}
-                            <tr class="table-row">
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center">
-                                        <div
-                                            class="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center mr-3">
-                                            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor"
-                                                viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z">
-                                                </path>
-                                            </svg>
-                                        </div>
-                                        <span class="font-medium text-gray-800">{{ area.name }}</span>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span
-                                        class="px-2.5 py-1 bg-green-100 text-green-700 text-sm font-medium rounded-full">{{
-                                        area.total_spots }}</span>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-gray-600 font-medium">₹{{ area.hourly_rate
-                                    }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <form action="{{ url_for('delete_parking_area', area_id=area.id) }}" method="POST"
-                                        onsubmit="return confirm('Delete {{ area.name }} and all its parking spots? This cannot be undone.');">
-                                        <button type="submit"
-                                            class="text-red-600 hover:text-red-800 font-medium text-sm flex items-center">
-                                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor"
-                                                viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
-                                                </path>
-                                            </svg>
-                                            Delete
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                            {% else %}
-                            <tr>
-                                <td colspan="3" class="px-6 py-8 text-center text-gray-500">
-                                    <svg class="w-12 h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10">
-                                        </path>
-                                    </svg>
-                                    No parking areas yet
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+  <script>
+    const socket = io();
+    const status = document.getElementById('live-status');
+    const setLive = live => {
+      status.textContent = live ? 'Updating live' : 'Live updates are off';
+      status.className = `font-semibold ${live ? 'text-free' : 'text-taken'}`;
+    };
+    socket.on('connect', () => setLive(true));
+    socket.on('disconnect', () => setLive(false));
+    socket.on('connect_error', () => setLive(false));
 
-            <!-- Users Section -->
-            <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
-                <div class="p-6 border-b border-gray-100">
-                    <h2 class="text-xl font-bold text-gray-800">Users</h2>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    User</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Email</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Role</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            {% for user in users %}
-                            <tr class="table-row">
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center">
-                                        <div
-                                            class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold mr-3">
-                                            {{ user.username[0].upper() }}
-                                        </div>
-                                        <span class="font-medium text-gray-800">{{ user.username }}</span>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-gray-600">{{ user.email }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span
-                                        class="px-2.5 py-1 rounded-full text-xs font-medium
-                                        {{ 'bg-red-100 text-red-700' if user.role == 'admin' else 'bg-blue-100 text-blue-700' }}">
-                                        {{ user.role|capitalize }}
-                                    </span>
-                                </td>
-                            </tr>
-                            {% else %}
-                            <tr>
-                                <td colspan="3" class="px-6 py-8 text-center text-gray-500">
-                                    <svg class="w-12 h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
-                                        </path>
-                                    </svg>
-                                    No users yet
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+    socket.on('sensor_update', readings => {
+      const body = document.getElementById('sensor-data-body');
+      body.querySelector('td[colspan]')?.parentNode.remove(); // empty state
+      const time = new Date().toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
 
-            <!-- Parking Spots Section -->
-            <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
-                <div class="p-6 border-b border-gray-100 flex justify-between items-center">
-                    <h2 class="text-xl font-bold text-gray-800">All Parking Spots</h2>
-                    <a href="{{ url_for('add_parking_spot') }}"
-                        class="btn-primary text-white px-4 py-2 rounded-xl text-sm font-medium">
-                        + Add Spot
-                    </a>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Spot ID</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Parking Area</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Sensor ID</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Status</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            {% for spot in parking_spots %}
-                            <tr class="table-row">
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="font-semibold text-gray-800">{{ spot.spot_identifier }}</span>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-gray-600">
-                                    {{ spot.area.name if spot.area else 'N/A' }}
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span
-                                        class="bg-indigo-100 text-indigo-700 px-2 py-1 rounded-lg text-sm font-medium">
-                                        Sensor {{ spot.sensor_id }}
-                                    </span>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span
-                                        class="px-2.5 py-1 rounded-full text-xs font-medium
-                                        {{ 'bg-red-100 text-red-700' if spot.is_occupied else 'bg-green-100 text-green-700' }}">
-                                        {{ 'Occupied' if spot.is_occupied else 'Available' }}
-                                    </span>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <form action="{{ url_for('delete_parking_spot', spot_id=spot.id) }}" method="POST"
-                                        onsubmit="return confirm('Delete spot {{ spot.spot_identifier }}? This cannot be undone.');">
-                                        <button type="submit"
-                                            class="text-red-600 hover:text-red-800 font-medium text-sm flex items-center">
-                                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor"
-                                                viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
-                                                </path>
-                                            </svg>
-                                            Delete
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                            {% else %}
-                            <tr>
-                                <td colspan="4" class="px-6 py-8 text-center text-gray-500">
-                                    <svg class="w-12 h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10">
-                                        </path>
-                                    </svg>
-                                    No parking spots added yet
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
+      readings.forEach(({ sensor_id, status }) => {
+        const row = body.insertRow(0);
+        [sensor_id, status, time].forEach(text => { row.insertCell().textContent = text; });
+        row.cells[0].className = 'font-bold';
+        row.cells[1].className = `font-semibold ${status === 'Available' ? 'text-free' : 'text-taken'}`;
+      });
+      while (body.rows.length > 10) body.deleteRow(-1);
+    });
+  </script>
 
-        <!-- Recent Sensor Data -->
-        <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
-            <div class="p-6 border-b border-gray-100 flex justify-between items-center">
-                <div class="flex items-center">
-                    <h2 class="text-xl font-bold text-gray-800">Real-time Sensor Data</h2>
-                    <div class="ml-3 flex items-center">
-                        <span class="w-2.5 h-2.5 bg-green-500 rounded-full live-dot mr-2"></span>
-                        <span class="text-sm text-green-600 font-medium">Live</span>
-                    </div>
-                </div>
-                <span class="text-sm text-gray-500">Last 10 updates</span>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th
-                                class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                Sensor ID</th>
-                            <th
-                                class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                Status</th>
-                            <th
-                                class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                Timestamp</th>
-                        </tr>
-                    </thead>
-                    <tbody id="sensor-data-body" class="divide-y divide-gray-100">
-                        {% for sensor in recent_sensors %}
-                        <tr class="table-row">
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center">
-                                    <div class="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center mr-3">
-                                        <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor"
-                                            viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z">
-                                            </path>
-                                        </svg>
-                                    </div>
-                                    <span class="font-medium text-gray-800">Sensor {{ sensor.sensor_id }}</span>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span
-                                    class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium
-                                    {{ 'bg-green-100 text-green-700' if sensor.status == 'Available' else 'bg-red-100 text-red-700' }}">
-                                    <span
-                                        class="w-2 h-2 rounded-full mr-2 {{ 'bg-green-500' if sensor.status == 'Available' else 'bg-red-500' }}"></span>
-                                    {{ sensor.status }}
-                                </span>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-gray-500">
-                                {{ sensor.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="3" class="px-6 py-12 text-center">
-                                <svg class="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z">
-                                    </path>
-                                </svg>
-                                <p class="text-gray-500 font-medium">No sensor data yet</p>
-                                <p class="text-gray-400 text-sm mt-1">Connect your ESP32 to start receiving data!</p>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </main>
-
-    <!-- Footer -->
-    <footer class="bg-gray-800 text-gray-300 py-8 mt-12">
-        <div class="container mx-auto px-6 text-center">
-            <p>&copy; 2024 Parkyspot Admin Dashboard. All Rights Reserved.</p>
-        </div>
-    </footer>
-
-    <!-- Real-time updates with Socket.IO -->
-    <script>
-        const socket = io();
-
-        socket.on('connect', function () {
-            console.log('Connected to server for real-time updates');
-        });
-
-        socket.on('sensor_update', function (data) {
-            console.log('Sensor update received:', data);
-            const tbody = document.getElementById('sensor-data-body');
-
-            data.forEach(sensor => {
-                const row = document.createElement('tr');
-                row.className = 'table-row bg-yellow-50';
-                row.innerHTML = `
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <div class="flex items-center">
-                            <div class="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center mr-3">
-                                <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path>
-                                </svg>
-                            </div>
-                            <span class="font-medium text-gray-800">Sensor ${sensor.sensor_id}</span>
-                        </div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium
-                            ${sensor.status === 'Available' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
-                            <span class="w-2 h-2 rounded-full mr-2 ${sensor.status === 'Available' ? 'bg-green-500' : 'bg-red-500'}"></span>
-                            ${sensor.status}
-                        </span>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-gray-500">
-                        ${new Date().toLocaleString()}
-                    </td>
-                `;
-                tbody.insertBefore(row, tbody.firstChild);
-
-                // Remove highlight after animation
-                setTimeout(() => row.classList.remove('bg-yellow-50'), 2000);
-            });
-        });
-    </script>
 </body>
 
 </html>

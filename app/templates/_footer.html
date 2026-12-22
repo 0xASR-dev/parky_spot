@@ -1,0 +1,10 @@
+<footer class="border-t border-line">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-8 gap-y-2 text-muted">
+    <p>Parkyspot, an IoT parking project</p>
+    <nav class="flex flex-wrap gap-x-6" aria-label="Footer">
+      {% for label, href in [('Hardware', url_for('hardware')), ('Terms', url_for('terms')), ('Privacy', url_for('privacy')), ('Source on GitHub', 'https://github.com/0xASR-dev/parky_spot')] %}
+      <a href="{{ href }}" class="link inline-flex items-center min-h-[44px]">{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+</footer>

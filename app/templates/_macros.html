@@ -1,0 +1,25 @@
+{# 20.0 -> 20, 22.5 -> 22.50 #}
+{% macro inr(amount) %}₹{{ ('%.2f'|format(amount or 0))|replace('.00', '') }}{% endmacro %}
+
+{# A labelled form input that keeps what was typed when the server rejects the form #}
+{% macro field(name, label, type='text', hint='') %}
+<div>
+  <label for="{{ name }}" class="label">{{ label }}</label>
+  <input type="{{ type }}" id="{{ name }}" name="{{ name }}" class="field" {% if hint %}aria-describedby="{{ name }}-hint" {% endif %}
+    value="{{ request.form.get(name, '') if type != 'password' }}" {{ kwargs|xmlattr }}>
+  {% if hint %}<p id="{{ name }}-hint" class="hint">{{ hint }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{# Password input with a show/hide button #}
+{% macro password(name, label, hint='') %}
+<div>
+  <label for="{{ name }}" class="label">{{ label }}</label>
+  <div class="relative">
+    <input type="password" id="{{ name }}" name="{{ name }}" required class="field pr-20" aria-describedby="{{ name }}-hint" {{ kwargs|xmlattr }}>
+    <button type="button" aria-label="Show password" class="absolute inset-y-0 right-0 px-4 rounded-md font-semibold text-sign"
+      onclick="const i = this.previousElementSibling, show = i.type === 'password'; i.type = show ? 'text' : 'password'; this.textContent = show ? 'Hide' : 'Show'; this.setAttribute('aria-label', show ? 'Hide password' : 'Show password')">Show</button>
+  </div>
+  <p id="{{ name }}-hint" class="hint" aria-live="polite">{{ hint }}</p>
+</div>
+{% endmacro %}

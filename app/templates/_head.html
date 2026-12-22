@@ -1,0 +1,110 @@
+{# Shared by every page: fonts, Tailwind tokens and the Parkyspot components. #}
+<meta name="theme-color" content="#ffffff">
+<link rel="shortcut icon" href="{{ url_for('static', filename='Images/Icon.png') }}" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+{# Overpass is drawn from Highway Gothic, the road-sign alphabet. #}
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    future: { hoverOnlyWhenSupported: true },
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Overpass', 'system-ui', 'sans-serif'] },
+        colors: {
+          sign: { DEFAULT: '#1a3a8f', dark: '#132c6e', tint: '#eaeffa' },
+          ink: '#15181e',
+          muted: '#565d69',
+          line: '#d9dce1',
+          wash: '#f4f5f7',
+          free: '#0b6b3a',
+          taken: '#a8231c',
+        },
+      },
+    },
+  }
+</script>
+<style>
+  :root {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --asphalt: #2a2e35;
+  }
+
+  html { scroll-padding-top: 88px; }
+  body { font-family: 'Overpass', system-ui, sans-serif; color: #15181e; background: #fff; }
+  h1, h2, h3 { text-wrap: balance; }
+  td, dd, .num { font-variant-numeric: tabular-nums; }
+  ::selection { background: #1a3a8f; color: #fff; }
+  :focus-visible { outline: 3px solid #1a3a8f; outline-offset: 2px; }
+
+  .link { color: #1a3a8f; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+  /* Buttons. Overpass sits high on its line, so the padding is 4px heavier on top. */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 12px 18px 8px; border-radius: 6px;
+    font-weight: 700; line-height: 1.2; white-space: nowrap; cursor: pointer;
+    transition: background-color 150ms ease, transform 160ms var(--ease-out);
+  }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { cursor: not-allowed; background: #e6e8ec; color: #565d69; }
+  .btn-main { background: #1a3a8f; color: #fff; }
+  .btn-plain { background: #eceef1; color: #15181e; }
+  .btn-danger { color: #a8231c; padding-inline: 10px; }
+
+  /* Form fields */
+  .label { display: block; margin-bottom: 6px; font-weight: 600; }
+  .field {
+    width: 100%; min-height: 48px; padding: 12px 14px 8px; border-radius: 6px;
+    border: 1px solid #868d99; background: #fff; color: #15181e;
+  }
+  .field::placeholder { color: #6b7280; opacity: 1; }
+  .field:focus { outline: 2px solid #1a3a8f; outline-offset: 0; border-color: #1a3a8f; }
+  .hint { margin-top: 6px; font-size: 14px; color: #565d69; }
+
+  /* Tables */
+  .table { width: 100%; text-align: left; }
+  .table th { padding: 10px 16px 10px 0; font-size: 14px; font-weight: 600; color: #565d69; white-space: nowrap; border-bottom: 1px solid #868d99; }
+  .table td { padding: 6px 16px 6px 0; height: 56px; white-space: nowrap; border-bottom: 1px solid #d9dce1; }
+
+  .table .act { padding-right: 0; text-align: right; }
+  @media (max-width: 639px) {
+    .table th, .table td { white-space: normal; padding-right: 10px; }
+    .table td { line-height: 1.3; }
+    .table .email { overflow-wrap: anywhere; }
+    .table .act { padding-right: 0; }
+  }
+
+  /* Parking bays: white paint on asphalt. A car means the sensor reads occupied. */
+  .bays { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; row-gap: 12px; padding: 12px 14px; border-radius: 6px; background: var(--asphalt); color: #fff; }
+  .bay {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    min-width: 38px; height: 50px; padding: 0 6px;
+    border-left: 2px solid #fff; box-shadow: 2px 0 0 #fff;
+    font-size: 14px; font-weight: 700; line-height: 1;
+  }
+  .bays.hidden { display: none; }
+  .car {
+    display: block; width: 22px; height: 40px;
+    background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 40'%3E%3Crect x='1' width='20' height='40' rx='6' fill='%23aab1bd'/%3E%3Cpath d='M4 13q7-4 14 0l-1.500 5h-11zM5.500 31h11l1 4q-6.500 2.500-13 0z' fill='%23343942'/%3E%3Crect x='5.500' y='19' width='11' height='11' rx='1.500' fill='%23c3c9d2'/%3E%3C/svg%3E");
+  }
+
+  /* Menu on small screens: native <details>, grows from its button */
+  .menu > summary { list-style: none; cursor: pointer; }
+  .menu > summary::-webkit-details-marker { display: none; }
+  .menu > nav { transform-origin: top right; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
+  @starting-style { .menu[open] > nav { opacity: 0; transform: scale(0.97); } }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-main:hover:not(:disabled) { background: #132c6e; }
+    .btn-plain:hover { background: #dfe2e7; }
+    .btn-danger:hover { background: #fbeceb; }
+    .link:hover { text-decoration-thickness: 2px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn:active:not(:disabled) { transform: none; }
+    .menu > nav { transition-property: opacity; transform: none !important; }
+  }
+</style>
